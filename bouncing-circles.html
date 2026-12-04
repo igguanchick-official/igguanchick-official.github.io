@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 круга в квадрате</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #11151c;
+    font-family: system-ui, sans-serif;
+    color: #e6edf3;
+  }
+  button { touch-action: manipulation; }
+  .wrap { text-align: center; }
+  canvas {
+    background: #0d1117;
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.6);
+    touch-action: none;
+    max-width: 92vmin;
+    max-height: 92vmin;
+  }
+  p { margin: 14px 0 0; font-size: 14px; color: #8b949e; }
+  kbd {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+  }
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(13, 17, 23, .82);
+    backdrop-filter: blur(6px);
+  }
+  .menu.hidden { display: none; }
+  .panel {
+    width: min(420px, 100%);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 24px;
+    text-align: left;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+  }
+  .panel h1 { margin: 0 0 18px; font-size: 22px; }
+  .pick { margin-bottom: 16px; }
+  .setup { margin-top: 16px; }
+  .setup.hidden { display: none; }
+  #modes button { flex: 1 1 28%; }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid #30363d;
+    box-shadow: 0 0 10px currentColor;
+  }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg button {
+    flex: 1 1 44%;
+    padding: 9px 10px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    color: #8b949e;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .seg button:hover { border-color: #484f58; color: #e6edf3; }
+  .seg button.on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .normal-pick {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: #e6edf3;
+    cursor: pointer;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .normal-pick:hover { border-color: #484f58; }
+  .normal-pick.on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .desc {
+    min-height: 36px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #8b949e;
+  }
+  .play {
+    width: 100%;
+    padding: 12px;
+    margin-top: 16px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #2ea043, #238636);
+  }
+  .play:hover { filter: brightness(1.1); }
+  .simulate {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    font: inherit;
+    font-size: 14px;
+    color: #e6edf3;
+    cursor: pointer;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+  }
+  .simulate:hover { border-color: #484f58; }
+  .simulate:disabled { opacity: .6; cursor: default; }
+  #sim { z-index: 20; }
+  #sim .panel { width: min(720px, 100%); }
+  #sim.live {
+    justify-content: flex-end;
+    align-items: center;
+    padding: 16px 20px;
+    background: transparent;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+  #sim.live .panel {
+    width: min(380px, 100%);
+    max-height: calc(100vh - 32px);
+    pointer-events: auto;
+  }
+  .sim-speed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    color: #8b949e;
+  }
+  .sim-speed > span { flex: 0 0 100%; }
+  .sim-speed.hidden { display: none; }
+  .sim-speed button {
+    flex: 1 1 60px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 12px;
+    color: #8b949e;
+    cursor: pointer;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+  }
+  .sim-speed button.on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  @media (min-width: 900px) {
+    #sim.live + .wrap { transform: translateX(calc(-1 * min(16vw, 240px))); }
+  }
+  @media (max-width: 700px) {
+    #sim.live { align-items: flex-end; justify-content: center; padding: 0; }
+    #sim.live .panel { width: 100%; max-height: 55vh; border-radius: 16px 16px 0 0; }
+  }
+  .sim-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .sim-head h1 { margin: 0; }
+  .sim-close {
+    padding: 7px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: #e6edf3;
+    cursor: pointer;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+  }
+  .sim-close:disabled { opacity: .5; cursor: default; }
+  .sim-note { margin: 0 0 12px; font-size: 12.5px; color: #8b949e; }
+  .sim-subtitle { margin: 18px 0 8px; font-size: 16px; }
+  .sim-table {
+    width: 100%;
+    margin: 8px 0 14px;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .sim-table th, .sim-table td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #30363d;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .sim-table th:first-child, .sim-table td:first-child { text-align: left; }
+  .sim-table th { color: #8b949e; font-weight: 600; }
+  .sim-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 12px;
+  }
+  .sim-card {
+    padding: 10px;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+  }
+  .sim-card h3 { margin: 0 0 6px; font-size: 14px; }
+  .sim-card h3 span { font-size: 12px; font-weight: 500; color: #8b949e; }
+  .sim-desc { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: #8b949e; }
+  .sim-card .sim-table { margin: 0; }
+  .progress {
+    height: 10px;
+    overflow: hidden;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 999px;
+  }
+  .progress > div {
+    width: 0;
+    height: 100%;
+    background: linear-gradient(90deg, #1f6feb, #3fb950);
+    transition: width .08s linear;
+  }
+  .bracket {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 14px;
+    max-width: 92vmin;
+    overflow-x: auto;
+    font-size: 12px;
+  }
+  .bracket.hidden { display: none; }
+  .bracket .round { display: flex; flex-direction: column; gap: 6px; }
+  .bracket .round-title {
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #8b949e;
+    text-align: left;
+  }
+  .bracket .match {
+    min-width: 104px;
+    padding: 4px 6px;
+    text-align: left;
+    line-height: 1.35;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+  }
+  .bracket .match.current { border-color: #1f6feb; }
+  .bracket .match .win { color: #3fb950; font-weight: 600; }
+  .bracket .match .score { margin-top: 2px; color: #e6edf3; font-weight: 600; }
+  .speeds {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .speeds button {
+    padding: 6px 14px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    color: #8b949e;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .speeds button:hover { border-color: #484f58; color: #e6edf3; }
+  .speeds button.on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .controls {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .controls button {
+    min-height: 40px;
+    padding: 8px 16px;
+    font: inherit;
+    font-size: 13px;
+    color: #e6edf3;
+    cursor: pointer;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+  }
+  .controls button:hover { border-color: #484f58; }
+  @media (max-width: 700px) {
+    html, body { align-items: flex-start; }
+    .wrap { margin: 10px auto; width: 100%; }
+    .panel { padding: 16px; max-height: 94vh; max-height: 94dvh; }
+    .panel h1 { margin-bottom: 12px; font-size: 19px; }
+    #modes button { flex: 1 1 30%; padding: 9px 4px; font-size: 12.5px; }
+    .seg button { padding: 10px 8px; font-size: 13px; }
+    .normal-pick { padding: 11px 12px; font-size: 15px; }
+    .desc { font-size: 12px; }
+    .play { margin-top: 12px; }
+    .speeds button { flex: 1; padding: 9px 6px; }
+    .controls button { flex: 1; padding: 9px 6px; }
+    .bracket { max-width: 100%; }
+    .sim-table { font-size: 11.5px; }
+    .sim-table th, .sim-table td { padding: 3px 4px; }
+    .sim-card { padding: 8px; }
+  }
+  @media (max-width: 380px) {
+    .seg button { flex: 1 1 100%; }
+    .sim-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="menu" id="menu">
+  <div class="panel">
+    <h1>Режим игры</h1>
+    <div class="seg" id="modes">
+      <button type="button" data-mode="normal" class="on">Обычный</button>
+      <button type="button" data-mode="battle">Батл Роял</button>
+      <button type="button" data-mode="tournament">Турнир</button>
+    </div>
+    <div class="desc" id="modeDesc"></div>
+    <div class="setup" id="duelSetup">
+      <div class="pick">
+        <div class="name"><span class="dot" id="dotA"></span>Круг 1</div>
+        <button type="button" class="normal-pick" id="normalA" data-type="normal">Обычный</button>
+        <div class="seg" id="typesA"></div>
+        <div class="desc" id="descA"></div>
+      </div>
+      <div class="pick">
+        <div class="name"><span class="dot" id="dotB"></span>Круг 2</div>
+        <button type="button" class="normal-pick" id="normalB" data-type="normal">Обычный</button>
+        <div class="seg" id="typesB"></div>
+        <div class="desc" id="descB"></div>
+      </div>
+    </div>
+    <button type="button" class="play" id="play">Играть</button>
+    <button type="button" class="simulate" id="simulate">Симуляция · 100 боёв на пару</button>
+  </div>
+</div>
+<div class="menu hidden" id="sim">
+  <div class="panel">
+    <div class="sim-head">
+      <h1>Симуляция</h1>
+      <button type="button" class="sim-close" id="simClose">Закрыть</button>
+    </div>
+    <div class="sim-speed hidden" id="simSpeed">
+      <span>Таймлапс:</span>
+      <button type="button" data-sim-speed="1000">×1000</button>
+      <button type="button" data-sim-speed="4000">×4000</button>
+      <button type="button" data-sim-speed="16000" class="on">×16000</button>
+      <button type="button" data-sim-speed="64000">×64000</button>
+    </div>
+    <div id="simBody"></div>
+  </div>
+</div>
+<div class="wrap">
+  <canvas id="c" width="600" height="600"></canvas>
+  <div class="speeds" id="speeds">
+    <button type="button" data-speed="1" class="on">1×</button>
+    <button type="button" data-speed="2">2×</button>
+    <button type="button" data-speed="5">5×</button>
+    <button type="button" data-speed="10">10×</button>
+  </div>
+  <div class="controls" id="controls">
+    <button type="button" id="pauseBtn">Пауза</button>
+    <button type="button" id="restartBtn">Заново</button>
+    <button type="button" id="menuBtn">Меню</button>
+  </div>
+  <div class="bracket hidden" id="bracket"></div>
+  <p><kbd>Пробел</kbd> — пауза &nbsp;·&nbsp; <kbd>R</kbd> — заново &nbsp;·&nbsp; <kbd>M</kbd> — режимы</p>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const bracketEl = document.getElementById('bracket');
+
+  let SIZE = canvas.width;
+  const R = 38;
+  const WALL = 6;
+  const SPEED = 4;
+  const DIAGONALS = [
+    [Math.SQRT1_2, Math.SQRT1_2],
+    [-Math.SQRT1_2, Math.SQRT1_2],
+    [Math.SQRT1_2, -Math.SQRT1_2],
+    [-Math.SQRT1_2, -Math.SQRT1_2]
+  ];
+  const TYPE_COLORS = {
+    normal: '#58a6ff',
+    talented: '#e3b341',
+    smith: '#e6edf3',
+    rapper: '#f85149',
+    berserk: '#000000',
+    assassin: '#8b949e',
+    hitler: '#800020',
+    pythagoras: '#bfff00',
+    vampire: '#c2255c'
+  };
+  const TYPE_NAMES = {
+    normal: 'Обычный',
+    talented: 'Талант',
+    smith: 'Кузнец',
+    rapper: 'Рэпер',
+    berserk: 'Чёрная дыра',
+    assassin: 'Ассасин',
+    hitler: 'Адольф Гитлер',
+    pythagoras: 'Пифагор',
+    vampire: 'Вампир'
+  };
+  const TYPE_DESCRIPTIONS = {
+    normal: '25 урона при столкновении. 500 HP.',
+    talented: '10 при столкновении + аура (1 урона ×10/сек). 500 HP.',
+    smith: '10 при столкновении, каждые 2.5 с +1 к урону. 500 HP.',
+    rapper: 'Без контактного урона; раз в секунду волна на всю арену (5 урона). 450 HP.',
+    berserk: '27 урона при столкновении, 273 HP. Через 6.67 с — 2.72 с сопротивления 66.74%, гравитация ×27.2 линейно падает до ×1.67.',
+    assassin: '10 урона при столкновении, 50 во время рывка, 250 HP. Первый рывок через 10 с, затем 5 с заряда и 0.5 с неуязвимости: импульс к врагу, полёт по инерции сквозь него до стены; от стены почти останавливается.',
+    hitler: '500 HP, 10 урона при столкновении. Каждые 5 с призывает крупного союзника-шар (15 HP, 15 урона) с нормальной физикой. При 50 HP останавливается и через 2 с умирает.',
+    pythagoras: '450 HP. Каждые 3.14 с ставит точку: 1 точка — луч к Пифагору (2 урона ×10/сек, −15% скорости), 2 — луч между точками и к Пифагору, 3 — треугольник на 3 с: замедляет на 60%, в конце наносит 75 урона.',
+    vampire: '10 урона при столкновении, 250 HP. 11 с копит заряд; если рядом враг — присасывается на 2.5 с, наносит 2 урона ×10/сек и лечится на нанесённый урон. Контактный урон между ними в это время не действует.'
+  };
+  const colorFor = type => TYPE_COLORS[type] || '#e6edf3';
+  const MAX_HP = 500;
+  const DAMAGE = 10;
+  const NORMAL_DAMAGE = 25;    // контактный урон обычного круга
+  const RAPPER_DAMAGE = 0;     // у рэпера нет контактного урона
+  const RAPPER_HP = 450;
+  const BERSERK_HP = 273;      // здоровье берсерка
+  const BERSERK_CHARGE = 6670; // мс до сопротивления (кд 6.67 с)
+  const BERSERK_DURATION = 2720; // мс сопротивления (2.72 с)
+  const BERSERK_CYCLE = BERSERK_CHARGE + BERSERK_DURATION;
+  const BERSERK_GRAVITY = 27.2; // начальный множитель гравитации в режиме берсерка
+  const BERSERK_GRAVITY_END = 1.67; // конечный множитель гравитации
+  const BERSERK_DAMAGE = 27;   // контактный урон чёрной дыры
+  const BERSERK_RESISTANCE = 0.6674; // сопротивление урону в режиме берсерка
+  const ASSASSIN_HP = 250;
+  const ASSASSIN_DAMAGE = 10;
+  const ASSASSIN_DASH_DAMAGE = 50;
+  const ASSASSIN_CHARGE = 5000;   // 5 с заряда до рывка
+  const ASSASSIN_DURATION = 500;  // мс неуязвимости/рывка
+  const ASSASSIN_CYCLE = ASSASSIN_CHARGE + ASSASSIN_DURATION;
+  const ASSASSIN_DASH_SPEED = 30; // скорость рывка
+  const ASSASSIN_STOP_SPEED = 1.2; // почти останавливается при ударе в стену
+  const HITLER_HP = 500;
+  const HITLER_DAMAGE = 10;         // урон при столкновении
+  const HITLER_SUMMON_INTERVAL = 5000; // мс между призывами союзников
+  const HITLER_LOW_HP = 50;         // при этом HP останавливается
+  const HITLER_DEATH_DELAY = 2000;  // и умирает через 2 с
+  const ALLY_HP = 15;
+  const ALLY_DAMAGE = 15;
+  const ALLY_R = 24;
+  const ALLY_SPEED = 2.6;
+  const MAX_ALLIES = 6;             // предел союзников на одного призывателя
+  const PYTH_HP = 450;
+  const VAMPIRE_HP = 250;
+  const VAMPIRE_DAMAGE = 10;
+  const VAMPIRE_CHARGE = 11000; // мс до присасывания
+  const VAMPIRE_ATTACH_DURATION = 2500; // мс длится присасывание
+  const VAMPIRE_DRAIN_TICK = 100; // мс между тиками урона
+  const VAMPIRE_DRAIN_DAMAGE = 2; // 2 урона за тик, 10 тиков в секунду
+  const VAMPIRE_RANGE = R * 4; // радиус поиска цели
+  const PYTH_POINT_INTERVAL = 3140; // мс между точками
+  const PYTH_BEAM_TICK_RATE = 10;   // ударов луча в секунду
+  const PYTH_BEAM_DAMAGE = 2;       // урон за тик луча
+  const PYTH_BEAM_SLOW = 0.15;      // замедление в луче
+  const PYTH_BEAM_WIDTH = 6;        // полуширина луча для попаданий
+  const PYTH_TRIANGLE_DAMAGE = 75;     // урон треугольника в конце
+  const PYTH_TRIANGLE_DURATION = 3000; // мс: сколько живёт треугольник
+  const PYTH_TRIANGLE_SLOW = 0.6;      // замедление внутри треугольника
+  const PYTH_POINT_R = 6;              // радиус точки
+  const HIT_COOLDOWN = 320; // мс
+  const FLASH_TIME = 220;   // мс
+  const GRAVITY = 1;        // очень слабое притяжение кругов
+  const MIN_SPEED = 2;      // ниже этой скорости притяжение не действует
+  const AURA_RADIUS = R * 4 + 5.5; // радиус ауры таланта
+  const AURA_TICK_RATE = 10;   // ударов ауры в секунду
+  const AURA_TICK_DAMAGE = 1;  // урон за один тик
+  const SMITH_TICK = 2500;     // мс: раз в 2.5 секунды +1 к урону кузнеца
+  const WAVE_INTERVAL = 1000;  // мс между ударными волнами рэпера
+  const WAVE_DAMAGE = 5;       // урон ударной волны
+  let WAVE_RADIUS = SIZE * 1.5; // волна накрывает всю арену
+  const WAVE_DURATION = 600;   // мс: за сколько волна разрастается
+
+  let balls, allies = [], paused = false, drag = null, pointer = { x: 0, y: 0 };
+  let battleTypes = {};
+  let gameOver = false, winner = null, isDraw = false;
+  let hitlerSuicide = false, hitlerSuicidePending = false;
+  let menuOpen = true;
+  let timeScale = 1;
+  let mode = 'normal';
+  let tournament = null;
+  let duelTypes = ['normal', 'talented'];
+  const MODE_DESCRIPTIONS = {
+    normal: 'Классический бой 1 на 1. Выбери два разных класса.',
+    battle: 'Все 8 классов, кроме обычного, на большой арене. Последний выживший побеждает.',
+    tournament: 'Все 8 классов, кроме обычного, в турнирной сетке. Обычные матчи — до 1 победы, финал — до 2. Посев случайный.'
+  };
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function setArena(size) {
+    if (SIZE !== size) {
+      SIZE = size;
+      canvas.width = size;
+      canvas.height = size;
+    }
+    WAVE_RADIUS = SIZE * 1.5;
+  }
+
+  function maxHpFor(type) {
+    if (type === 'rapper') return RAPPER_HP;
+    if (type === 'berserk') return BERSERK_HP;
+    if (type === 'assassin') return ASSASSIN_HP;
+    if (type === 'hitler') return HITLER_HP;
+    if (type === 'pythagoras') return PYTH_HP;
+    if (type === 'vampire') return VAMPIRE_HP;
+    return MAX_HP;
+  }
+
+  function makeBall(type, x, y, vx, vy) {
+    const hp = maxHpFor(type);
+    return {
+      x, y, vx, vy,
+      color: colorFor(type), r: R, type,
+      maxHp: hp, hp,
+      hitCooldown: 0, flash: 0, auraTimer: 0,
+      smithDamage: 10, smithTimer: 0, smithCooldown: 0,
+      waveTimer: 0, waves: [], abilityTimer: type === 'assassin' ? -ASSASSIN_CHARGE : 0,
+      invuln: false, resistant: false, dashing: false, summonTimer: 0, dying: false, deathTimer: 0,
+      attached: null, attachTimer: 0, attachAngle: 0, drainTimer: 0,
+      points: [], pointTimer: 0, beamTimer: 0, triangle: null
+    };
+  }
+
+  function randomPositions(count) {
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      let x = 0, y = 0, ok = false;
+      for (let attempt = 0; attempt < 300 && !ok; attempt++) {
+        x = rand(WALL + R + 20, SIZE - WALL - R - 20);
+        y = rand(WALL + R + 20, SIZE - WALL - R - 20);
+        ok = list.every(p => Math.hypot(p.x - x, p.y - y) >= R * 2 + 24);
+      }
+      list.push({ x, y });
+    }
+    return list;
+  }
+
+  function syncBattleTypes() {
+    battleTypes = {};
+    for (const b of balls) battleTypes[b.type] = true;
+  }
+
+  function resetDuel(typeA, typeB) {
+    setArena(600);
+    const d1 = DIAGONALS[Math.floor(Math.random() * DIAGONALS.length)];
+    const d2 = DIAGONALS[Math.floor(Math.random() * DIAGONALS.length)];
+    balls = [
+      makeBall(typeA,
+        rand(R + WALL + 40, SIZE / 2 - R),
+        rand(R + WALL + 40, SIZE - R - WALL - 40),
+        d1[0] * SPEED, d1[1] * SPEED),
+      makeBall(typeB,
+        rand(SIZE / 2 + R, SIZE - R - WALL - 40),
+        rand(R + WALL + 40, SIZE - R - WALL - 40),
+        d2[0] * SPEED, d2[1] * SPEED)
+    ];
+    allies = [];
+    paused = false;
+    drag = null;
+    gameOver = false;
+    winner = null;
+    isDraw = false;
+    hitlerSuicide = false;
+    hitlerSuicidePending = false;
+    syncBattleTypes();
+  }
+
+  function resetNormal() {
+    if (duelTypes[0] === duelTypes[1] && duelTypes[0] !== 'normal') {
+      duelTypes[1] = 'normal';
+    }
+    bracketEl.classList.add('hidden');
+    tournament = null;
+    resetDuel(duelTypes[0], duelTypes[1]);
+  }
+
+  function resetBattle() {
+    setArena(1000);
+    bracketEl.classList.add('hidden');
+    tournament = null;
+    const types = shuffle(Object.keys(TYPE_NAMES).filter(t => t !== 'normal'));
+    const pos = randomPositions(types.length);
+    balls = types.map((type, i) => {
+      const d = DIAGONALS[i % DIAGONALS.length];
+      return makeBall(type, pos[i].x, pos[i].y, d[0] * SPEED, d[1] * SPEED);
+    });
+    allies = [];
+    paused = false;
+    drag = null;
+    gameOver = false;
+    winner = null;
+    isDraw = false;
+    hitlerSuicide = false;
+    hitlerSuicidePending = false;
+    syncBattleTypes();
+  }
+
+  function startTournament() {
+    setArena(600);
+    const types = shuffle(Object.keys(TYPE_NAMES).filter(t => t !== 'normal'));
+    const round0 = [];
+    if (types.length % 2 === 1) {
+      round0.push({ a: types[0], b: types[1], winner: null });
+      for (let i = 2; i < types.length; i++) {
+        round0.push({ a: types[i], b: null, winner: types[i] });
+      }
+    } else {
+      for (let i = 0; i < types.length; i += 2) {
+        round0.push({ a: types[i], b: types[i + 1], winner: null });
+      }
+    }
+    const rounds = [round0];
+    let count = round0.length;
+    while (count > 1) {
+      count = Math.floor(count / 2);
+      const round = [];
+      for (let i = 0; i < count; i++) round.push({ a: null, b: null, winner: null });
+      rounds.push(round);
+    }
+    tournament = { rounds, ri: 0, mi: 0, score: { a: 0, b: 0 }, champion: null, over: false, delay: 0 };
+    bracketEl.classList.remove('hidden');
+    startCurrentMatch();
+  }
+
+  function startCurrentMatch() {
+    const match = tournament.rounds[tournament.ri][tournament.mi];
+    tournament.score = { a: 0, b: 0 };
+    resetDuel(match.a, match.b);
+    renderBracket();
+  }
+
+  function isFinalRound() {
+    return tournament.ri === tournament.rounds.length - 1;
+  }
+
+  function advanceTournament() {
+    if (!tournament || tournament.over) return;
+    const round = tournament.rounds[tournament.ri];
+    const match = round[tournament.mi];
+    const final = isFinalRound();
+
+    if (isDraw) {
+      resetDuel(match.a, match.b);
+      renderBracket();
+      return;
+    }
+
+    const side = winner === balls[0] ? 'a' : 'b';
+
+    if (tournament.score[side] < (final ? 2 : 1)) {
+      resetDuel(match.a, match.b);
+      renderBracket();
+      return;
+    }
+
+    match.winner = side === 'a' ? match.a : match.b;
+    tournament.score = { a: 0, b: 0 };
+    tournament.mi += 1;
+    while (tournament.mi < round.length && round[tournament.mi].winner) tournament.mi += 1;
+
+    if (tournament.mi >= round.length) {
+      if (final) {
+        tournament.over = true;
+        tournament.champion = match.winner;
+        renderBracket();
+        return;
+      }
+      const next = tournament.rounds[tournament.ri + 1];
+      for (let i = 0; i < round.length; i++) {
+        const slot = next[Math.floor(i / 2)];
+        if (i % 2 === 0) slot.a = round[i].winner;
+        else slot.b = round[i].winner;
+      }
+      tournament.ri += 1;
+      tournament.mi = 0;
+    }
+
+    startCurrentMatch();
+  }
+
+  function renderBracket() {
+    if (!tournament) return;
+    bracketEl.innerHTML = '';
+    tournament.rounds.forEach((round, ri) => {
+      const col = document.createElement('div');
+      col.className = 'round';
+      const title = document.createElement('div');
+      title.className = 'round-title';
+      title.textContent = ri === tournament.rounds.length - 1 ? 'Финал' : 'Раунд ' + (ri + 1);
+      col.appendChild(title);
+
+      round.forEach((match, mi) => {
+        const el = document.createElement('div');
+        el.className = 'match';
+        const current = ri === tournament.ri && mi === tournament.mi;
+        if (current && !tournament.over) el.classList.add('current');
+
+        const a = document.createElement('div');
+        a.className = match.winner && match.winner === match.a ? 'win' : '';
+        a.textContent = match.a ? TYPE_NAMES[match.a] : '—';
+        const b = document.createElement('div');
+        b.className = match.winner && match.winner === match.b ? 'win' : '';
+        b.textContent = match.b ? TYPE_NAMES[match.b] : '—';
+        el.appendChild(a);
+        el.appendChild(b);
+
+        if (current && !tournament.over) {
+          const sc = document.createElement('div');
+          sc.className = 'score';
+          sc.textContent = 'Счёт ' + tournament.score.a + ':' + tournament.score.b;
+          el.appendChild(sc);
+        }
+        col.appendChild(el);
+      });
+      bracketEl.appendChild(col);
+    });
+  }
+
+  function restartMode() {
+    if (mode === 'battle') resetBattle();
+    else if (mode === 'tournament') startTournament();
+    else resetNormal();
+  }
+
+  // Все круги бьют при столкновении; берсерк убивает, кузнец — накопленным уроном.
+  function contactDamageFor(attacker) {
+    return attacker.type === 'smith' ? attacker.smithDamage
+      : attacker.type === 'rapper' ? RAPPER_DAMAGE
+      : attacker.type === 'assassin' ? (attacker.dashing ? ASSASSIN_DASH_DAMAGE : ASSASSIN_DAMAGE)
+      : attacker.type === 'berserk' ? BERSERK_DAMAGE
+      : attacker.type === 'normal' ? NORMAL_DAMAGE
+      : attacker.type === 'hitler' ? HITLER_DAMAGE
+      : attacker.type === 'vampire' ? VAMPIRE_DAMAGE
+      : DAMAGE;
+  }
+
+  function applyDamage(target, amount, now) {
+    if (amount <= 0 || target.invuln) return 0;
+    if (target.type === 'berserk' && target.resistant) {
+      amount *= 1 - BERSERK_RESISTANCE;
+      if (amount <= 0) return 0;
+    }
+    const before = target.hp;
+    target.hp = Math.max(0, target.hp - amount);
+    target.flash = now;
+    return before - target.hp;
+  }
+
+  function contactAttack(attacker, target, now) {
+    if (attacker.hp <= 0 || target.hp <= 0) return;
+    if ((attacker.type === 'vampire' && attacker.attached === target) ||
+        (target.type === 'vampire' && target.attached === attacker)) return;
+    if (now - attacker.hitCooldown < HIT_COOLDOWN) return;
+    const d = Math.hypot(target.x - attacker.x, target.y - attacker.y);
+    if (d > attacker.r + target.r + 1) return;
+
+    attacker.hitCooldown = now;
+    applyDamage(target, contactDamageFor(attacker), now);
+  }
+
+  // Ближайший живой враг (для наведения способностей).
+  function nearestEnemy(ball) {
+    let best = null, bestD = Infinity;
+    for (const o of balls) {
+      if (o === ball || o.hp <= 0) continue;
+      const d = Math.hypot(o.x - ball.x, o.y - ball.y);
+      if (d < bestD) { bestD = d; best = o; }
+    }
+    return best;
+  }
+
+  // Аура таланта: тикает 10 раз в секунду по всем врагам рядом.
+  function auraAttack(attacker, now, dt) {
+    if (attacker.type !== 'talented' || attacker.hp <= 0) return;
+
+    for (const al of allies) {
+      if (al.owner === attacker) continue;
+      if (Math.hypot(al.x - attacker.x, al.y - attacker.y) <= AURA_RADIUS + al.r) {
+        applyDamage(al, AURA_TICK_DAMAGE * AURA_TICK_RATE * dt, now);
+      }
+    }
+
+    const inRange = [];
+    for (const o of balls) {
+      if (o === attacker || o.hp <= 0) continue;
+      if (Math.hypot(o.x - attacker.x, o.y - attacker.y) <= AURA_RADIUS + o.r) inRange.push(o);
+    }
+    if (!inRange.length) { attacker.auraTimer = 0; return; }
+
+    attacker.auraTimer += dt;
+    const tick = 1 / AURA_TICK_RATE;
+    while (attacker.auraTimer >= tick) {
+      attacker.auraTimer -= tick;
+      for (const o of inRange) {
+        applyDamage(o, AURA_TICK_DAMAGE, now);
+      }
+    }
+  }
+
+  // Кузнец: каждые 2.5 секунды +1 к урону.
+  function updateSmiths(dt) {
+    for (const b of balls) {
+      if (b.type !== 'smith' || b.hp <= 0) continue;
+      b.smithTimer += dt * 1000;
+      while (b.smithTimer >= SMITH_TICK) {
+        b.smithTimer -= SMITH_TICK;
+        b.smithDamage += 1;
+      }
+    }
+  }
+
+  // Берсерк: 6.67 с обычный, затем 2.72 с сопротивления 66.74% (цикл).
+  function updateBerserks(dt) {
+    for (const b of balls) {
+      if (b.type !== 'berserk' || b.hp <= 0) continue;
+      b.abilityTimer = (b.abilityTimer + dt * 1000) % BERSERK_CYCLE;
+      b.invuln = false;
+      b.resistant = b.abilityTimer >= BERSERK_CHARGE;
+    }
+  }
+
+  function setSpeed(b, s) {
+    const sp = Math.hypot(b.vx, b.vy) || 1;
+    b.vx = (b.vx / sp) * s;
+    b.vy = (b.vy / sp) * s;
+  }
+
+  // Удар ассасина в стену во время рывка: почти останавливается, рывок прерывается.
+  function assassinWallStop(b) {
+    setSpeed(b, ASSASSIN_STOP_SPEED);
+    b.dashing = false;
+    b.invuln = false;
+    b.abilityTimer = 0;
+  }
+
+  // Ассасин: 5 с заряда, затем импульс к врагу и полёт по инерции до стены.
+  function updateAssassins(dt) {
+    for (const b of balls) {
+      if (b.type !== 'assassin' || b.hp <= 0) continue;
+      const wasInvuln = b.invuln;
+      b.abilityTimer = (b.abilityTimer + dt * 1000) % ASSASSIN_CYCLE;
+      b.invuln = b.abilityTimer >= ASSASSIN_CHARGE;
+
+      if (!wasInvuln && b.invuln && !b.dashing) {
+        // импульс в сторону ближайшего врага; дальше — по инерции до стены
+        const target = nearestEnemy(b);
+        if (!target) continue;
+        b.dashing = true;
+        const dx = target.x - b.x;
+        const dy = target.y - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        b.vx = (dx / d) * ASSASSIN_DASH_SPEED;
+        b.vy = (dy / d) * ASSASSIN_DASH_SPEED;
+      }
+    }
+  }
+
+  function detachVampire(b) {
+    const angle = b.attachAngle;
+    b.attached = null;
+    b.attachTimer = 0;
+    b.drainTimer = 0;
+    b.abilityTimer = 0;
+    b.vx = Math.cos(angle) * SPEED;
+    b.vy = Math.sin(angle) * SPEED;
+  }
+
+  // Вампир: 11 с заряда, затем присасывается к врагу рядом на 2.5 с.
+  function updateVampires(dt, now) {
+    for (const b of balls) {
+      if (b.type !== 'vampire' || b.hp <= 0) continue;
+      if (b.attached) {
+        const target = b.attached;
+        if (target.hp <= 0) { detachVampire(b); continue; }
+
+        b.attachTimer += dt * 1000;
+        const angle = b.attachAngle;
+        b.x = target.x + Math.cos(angle) * (target.r + b.r + 0.5);
+        b.y = target.y + Math.sin(angle) * (target.r + b.r + 0.5);
+        b.x = Math.max(WALL + b.r, Math.min(SIZE - WALL - b.r, b.x));
+        b.y = Math.max(WALL + b.r, Math.min(SIZE - WALL - b.r, b.y));
+        b.vx = 0;
+        b.vy = 0;
+
+        b.drainTimer += dt * 1000;
+        while (b.drainTimer >= VAMPIRE_DRAIN_TICK) {
+          b.drainTimer -= VAMPIRE_DRAIN_TICK;
+          const dealt = applyDamage(target, VAMPIRE_DRAIN_DAMAGE, now);
+          if (dealt > 0) b.hp = Math.min(b.maxHp, b.hp + dealt);
+        }
+
+        if (b.attachTimer >= VAMPIRE_ATTACH_DURATION) detachVampire(b);
+        continue;
+      }
+
+      b.abilityTimer = Math.min(VAMPIRE_CHARGE, b.abilityTimer + dt * 1000);
+      if (b.abilityTimer >= VAMPIRE_CHARGE) {
+        const target = nearestEnemy(b);
+        if (target && Math.hypot(target.x - b.x, target.y - b.y) <= VAMPIRE_RANGE) {
+          b.attached = target;
+          b.attachTimer = 0;
+          b.drainTimer = 0;
+          b.attachAngle = Math.atan2(b.y - target.y, b.x - target.x);
+          b.vx = 0;
+          b.vy = 0;
+        }
+      }
+    }
+  }
+
+  // Гитлер: призывает союзников; при 50 HP замирает и через 2 с умирает.
+  function updateHitlers(dt) {
+    for (const b of balls) {
+      if (b.type !== 'hitler' || b.hp <= 0) continue;
+      if (b.dying) {
+        b.deathTimer += dt * 1000;
+        b.vx = 0;
+        b.vy = 0;
+        if (b.deathTimer >= HITLER_DEATH_DELAY) {
+          b.hp = 0;
+          hitlerSuicidePending = true;
+        }
+        continue;
+      }
+      if (b.hp <= HITLER_LOW_HP) {
+        b.dying = true;
+        b.deathTimer = 0;
+        b.vx = 0;
+        b.vy = 0;
+        continue;
+      }
+      b.summonTimer += dt * 1000;
+      while (b.summonTimer >= HITLER_SUMMON_INTERVAL) {
+        b.summonTimer -= HITLER_SUMMON_INTERVAL;
+        summonAlly(b);
+      }
+    }
+  }
+
+  function summonAlly(owner) {
+    if (allies.filter(a => a.owner === owner).length >= MAX_ALLIES) return;
+    const target = nearestEnemy(owner);
+    if (!target) return;
+    const ang = Math.atan2(target.y - owner.y, target.x - owner.x) + (Math.random() - 0.5) * 0.7;
+    const x = owner.x + Math.cos(ang) * (owner.r + ALLY_R + 6);
+    const y = owner.y + Math.sin(ang) * (owner.r + ALLY_R + 6);
+    allies.push({
+      x: Math.max(WALL + ALLY_R, Math.min(SIZE - WALL - ALLY_R, x)),
+      y: Math.max(WALL + ALLY_R, Math.min(SIZE - WALL - ALLY_R, y)),
+      vx: Math.cos(ang) * ALLY_SPEED,
+      vy: Math.sin(ang) * ALLY_SPEED,
+      r: ALLY_R,
+      hp: ALLY_HP, maxHp: ALLY_HP,
+      owner, hitCooldown: 0
+    });
+  }
+
+  // Союзники — обычные шары: летают, отскакивают от стен и сталкиваются по физике.
+  function updateAllies(now) {
+    for (const al of allies) {
+      if (al.owner.hp <= 0) { al.hp = 0; continue; }
+
+      let slow = 1;
+      if (inPythagorasBeam(al)) slow *= 1 - PYTH_BEAM_SLOW;
+      if (inPythagorasTriangle(al)) slow *= 1 - PYTH_TRIANGLE_SLOW;
+      al.x += al.vx * slow;
+      al.y += al.vy * slow;
+
+      if (al.x - al.r < WALL) { al.x = WALL + al.r; al.vx = Math.abs(al.vx); }
+      if (al.x + al.r > SIZE - WALL) { al.x = SIZE - WALL - al.r; al.vx = -Math.abs(al.vx); }
+      if (al.y - al.r < WALL) { al.y = WALL + al.r; al.vy = Math.abs(al.vy); }
+      if (al.y + al.r > SIZE - WALL) { al.y = SIZE - WALL - al.r; al.vy = -Math.abs(al.vy); }
+
+      for (const target of balls) {
+        if (target === al.owner || target.hp <= 0) continue;
+        collideMasses(al, target);
+        al.x = Math.max(WALL + al.r, Math.min(SIZE - WALL - al.r, al.x));
+        al.y = Math.max(WALL + al.r, Math.min(SIZE - WALL - al.r, al.y));
+        target.x = Math.max(WALL + target.r, Math.min(SIZE - WALL - target.r, target.x));
+        target.y = Math.max(WALL + target.r, Math.min(SIZE - WALL - target.r, target.y));
+
+        const dist = Math.hypot(al.x - target.x, al.y - target.y);
+        if (dist <= al.r + target.r + 1 && now - al.hitCooldown >= HIT_COOLDOWN) {
+          al.hitCooldown = now;
+          if (!target.invuln) {
+            applyDamage(target, ALLY_DAMAGE, now);
+            al.hp -= contactDamageFor(target);
+          }
+        }
+      }
+    }
+
+    // союзники сталкиваются друг с другом как шары
+    for (let i = 0; i < allies.length; i++) {
+      for (let j = i + 1; j < allies.length; j++) collideMasses(allies[i], allies[j]);
+    }
+    for (const al of allies) {
+      al.x = Math.max(WALL + al.r, Math.min(SIZE - WALL - al.r, al.x));
+      al.y = Math.max(WALL + al.r, Math.min(SIZE - WALL - al.r, al.y));
+    }
+    allies = allies.filter(a => a.hp > 0);
+  }
+
+  // Враги шара: все остальные круги и их союзники.
+  function enemyEntities(owner) {
+    const list = [];
+    for (const b of balls) if (b !== owner && b.hp > 0) list.push(b);
+    for (const al of allies) if (al.owner !== owner) list.push(al);
+    return list;
+  }
+
+  function distToSegment(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  }
+
+  function pointInTriangle(p, a, b, c) {
+    const d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+    const d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
+    const d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+    const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+    const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+    return !(hasNeg && hasPos);
+  }
+
+  function circleTouchesTriangle(circle, a, b, c) {
+    if (pointInTriangle(circle, a, b, c)) return true;
+    return distToSegment(circle, a, b) <= circle.r ||
+      distToSegment(circle, b, c) <= circle.r ||
+      distToSegment(circle, c, a) <= circle.r;
+  }
+
+  function pythBeamSegments(b) {
+    if (b.points.length === 1) return [[b.points[0], b]];
+    if (b.points.length === 2) return [[b.points[0], b.points[1]], [b.points[1], b]];
+    return [];
+  }
+
+  function inPythagorasBeam(entity) {
+    const team = entity.owner || entity;
+    for (const b of balls) {
+      if (b.type !== 'pythagoras' || b === team || b.hp <= 0) continue;
+      for (const [s1, s2] of pythBeamSegments(b)) {
+        if (distToSegment(entity, s1, s2) <= entity.r + PYTH_BEAM_WIDTH) return true;
+      }
+    }
+    return false;
+  }
+
+  function inPythagorasTriangle(entity) {
+    const team = entity.owner || entity;
+    for (const b of balls) {
+      if (b.type !== 'pythagoras' || b === team || b.hp <= 0 || !b.triangle) continue;
+      const t = b.triangle;
+      if (circleTouchesTriangle(entity, t.a, t.c, t.d)) return true;
+    }
+    return false;
+  }
+
+  // Пифагор: ставит точки; 1-2 — лучи, 3 — треугольник с уроном.
+  function updatePythagoras(dt, now) {
+    for (const b of balls) {
+      if (b.type !== 'pythagoras' || b.hp <= 0) continue;
+
+      b.pointTimer += dt * 1000;
+      while (b.pointTimer >= PYTH_POINT_INTERVAL) {
+        b.pointTimer -= PYTH_POINT_INTERVAL;
+        b.points.push({ x: b.x, y: b.y });
+        if (b.points.length >= 3) {
+          const [a, c, d] = b.points;
+          b.triangle = { a, c, d, t: 0 };
+          b.points = [];
+        }
+      }
+
+      // треугольник живёт 3 с: замедляет, в конце — разовый урон
+      if (b.triangle) {
+        const tri = b.triangle;
+        tri.t += dt * 1000;
+
+        if (tri.t >= PYTH_TRIANGLE_DURATION) {
+          const inside = enemyEntities(b).filter(e => circleTouchesTriangle(e, tri.a, tri.c, tri.d));
+          for (const e of inside) {
+            applyDamage(e, PYTH_TRIANGLE_DAMAGE, now);
+          }
+          b.triangle = null;
+        }
+      }
+
+      const segs = pythBeamSegments(b);
+      if (segs.length) {
+        const inBeam = enemyEntities(b).filter(e =>
+          segs.some(([s1, s2]) => distToSegment(e, s1, s2) <= e.r + PYTH_BEAM_WIDTH)
+        );
+        if (inBeam.length) {
+          b.beamTimer += dt;
+          const tick = 1 / PYTH_BEAM_TICK_RATE;
+          while (b.beamTimer >= tick) {
+            b.beamTimer -= tick;
+            for (const e of inBeam) {
+              applyDamage(e, PYTH_BEAM_DAMAGE, now);
+            }
+          }
+        } else {
+          b.beamTimer = 0;
+        }
+      } else {
+        b.beamTimer = 0;
+      }
+
+    }
+  }
+
+  // Рэпер: раз в секунду выпускает ударную волну.
+  function updateRappers(dt) {
+    for (const b of balls) {
+      if (b.type !== 'rapper' || b.hp <= 0) continue;
+      b.waveTimer += dt * 1000;
+      while (b.waveTimer >= WAVE_INTERVAL) {
+        b.waveTimer -= WAVE_INTERVAL;
+        b.waves.push({ ox: b.x, oy: b.y, r: 0, hitBalls: new Set(), hitAllies: new Set() });
+      }
+    }
+  }
+
+  // Волна разрастается и бьёт всех, до кого дошёл её фронт.
+  function updateWaves(dt, now) {
+    const growth = WAVE_RADIUS / (WAVE_DURATION / 1000);
+    for (const owner of balls) {
+      if (owner.type !== 'rapper') continue;
+      for (const w of owner.waves) {
+        w.r += growth * dt;
+        for (const target of balls) {
+          if (target === owner || target.hp <= 0 || w.hitBalls.has(target)) continue;
+          const d = Math.hypot(target.x - w.ox, target.y - w.oy);
+          if (w.r >= d - target.r) {
+            w.hitBalls.add(target);
+            applyDamage(target, WAVE_DAMAGE, now);
+          }
+        }
+        for (const al of allies) {
+          if (al.owner === owner || w.hitAllies.has(al)) continue;
+          const da = Math.hypot(al.x - w.ox, al.y - w.oy);
+          if (w.r >= da - al.r) {
+            w.hitAllies.add(al);
+            applyDamage(al, WAVE_DAMAGE, now);
+          }
+        }
+      }
+      owner.waves = owner.waves.filter(w => w.r < WAVE_RADIUS);
+    }
+  }
+
+  // Упругое столкновение двух кругов равной массы:
+  // обмениваемся компонентами скорости вдоль линии центров.
+  function collide(a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = a.r + b.r;
+    if (dist === 0 || dist >= minDist) return;
+
+    // раздвигаем круги, чтобы они не слипались
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const overlap = minDist - dist;
+    a.x -= nx * overlap / 2;
+    a.y -= ny * overlap / 2;
+    b.x += nx * overlap / 2;
+    b.y += ny * overlap / 2;
+
+    // проекции скоростей на нормаль
+    const va = a.vx * nx + a.vy * ny;
+    const vb = b.vx * nx + b.vy * ny;
+    if (va - vb <= 0) return; // уже расходятся
+
+    const diff = vb - va; // = -2*(va-vb)/2 для равных масс
+    a.vx += nx * diff;
+    a.vy += ny * diff;
+    b.vx -= nx * diff;
+    b.vy -= ny * diff;
+  }
+
+  // Упругое столкновение шаров с массами, пропорциональными площади (r²).
+  function collideMasses(a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = a.r + b.r;
+    if (dist === 0 || dist >= minDist) return;
+
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const ma = a.r * a.r;
+    const mb = b.r * b.r;
+    const total = ma + mb;
+
+    const overlap = minDist - dist;
+    a.x -= nx * overlap * (mb / total);
+    a.y -= ny * overlap * (mb / total);
+    b.x += nx * overlap * (ma / total);
+    b.y += ny * overlap * (ma / total);
+
+    const rvx = b.vx - a.vx;
+    const rvy = b.vy - a.vy;
+    const vn = rvx * nx + rvy * ny;
+    if (vn >= 0) return; // уже расходятся
+
+    const j = -2 * vn / (1 / ma + 1 / mb);
+    a.vx -= (j / ma) * nx;
+    a.vy -= (j / ma) * ny;
+    b.vx += (j / mb) * nx;
+    b.vy += (j / mb) * ny;
+  }
+
+  function berserkGravityFor(b) {
+    const progress = Math.max(0, Math.min(1,
+      (b.abilityTimer - BERSERK_CHARGE) / BERSERK_DURATION));
+    return BERSERK_GRAVITY + (BERSERK_GRAVITY_END - BERSERK_GRAVITY) * progress;
+  }
+
+  // Очень слабое взаимное притяжение всех кругов.
+  function applyGravity() {
+    let berserkActive = false;
+    let gravityScale = 1;
+    for (const x of balls) {
+      if (x.type === 'berserk' && x.resistant && x.hp > 0) {
+        berserkActive = true;
+        gravityScale = Math.max(gravityScale, berserkGravityFor(x));
+      }
+    }
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j];
+        if (a.hp <= 0 || b.hp <= 0) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d === 0) continue;
+        if (!berserkActive && (Math.hypot(a.vx, a.vy) < MIN_SPEED || Math.hypot(b.vx, b.vy) < MIN_SPEED)) continue;
+
+        const f = (GRAVITY * gravityScale) / Math.max(d, 60);
+        const ax = (dx / d) * f;
+        const ay = (dy / d) * f;
+        a.vx += ax; a.vy += ay;
+        b.vx -= ax; b.vy -= ay;
+      }
+    }
+  }
+
+  // Столкновения и контактный урон всех кругов со всеми.
+  function mainCollisions(now) {
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j];
+        if (a.hp <= 0 || b.hp <= 0) continue;
+        const aDash = a.type === 'assassin' && a.dashing;
+        const bDash = b.type === 'assassin' && b.dashing;
+        // во время рывка ассасин пролетает сквозь врага без импульса
+        if (!aDash && !bDash) collide(a, b);
+      }
+    }
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = 0; j < balls.length; j++) {
+        if (i === j) continue;
+        if (balls[i].hp <= 0 || balls[j].hp <= 0) continue;
+        contactAttack(balls[i], balls[j], now);
+      }
+    }
+  }
+
+  function step(now, dt) {
+    if (battleTypes.berserk) updateBerserks(dt);
+    if (battleTypes.hitler) updateHitlers(dt);
+    if (battleTypes.pythagoras) updatePythagoras(dt, now);
+    if (battleTypes.vampire) updateVampires(dt, now);
+    applyGravity();
+    if (battleTypes.assassin) updateAssassins(dt);
+    const hasPyth = !!battleTypes.pythagoras;
+    for (const b of balls) {
+      if (b.hp <= 0) continue;
+      if (drag === b) continue;
+      if (b.dying) continue;
+      if (b.attached) continue;
+      let slow = 1;
+      if (hasPyth) {
+        if (inPythagorasBeam(b)) slow *= 1 - PYTH_BEAM_SLOW;
+        if (inPythagorasTriangle(b)) slow *= 1 - PYTH_TRIANGLE_SLOW;
+      }
+      b.x += b.vx * slow;
+      b.y += b.vy * slow;
+
+      if (b.x - b.r < WALL) {
+        b.x = WALL + b.r; b.vx = Math.abs(b.vx);
+        if (b.type === 'assassin' && b.dashing) assassinWallStop(b);
+      }
+      if (b.x + b.r > SIZE - WALL) {
+        b.x = SIZE - WALL - b.r; b.vx = -Math.abs(b.vx);
+        if (b.type === 'assassin' && b.dashing) assassinWallStop(b);
+      }
+      if (b.y - b.r < WALL) {
+        b.y = WALL + b.r; b.vy = Math.abs(b.vy);
+        if (b.type === 'assassin' && b.dashing) assassinWallStop(b);
+      }
+      if (b.y + b.r > SIZE - WALL) {
+        b.y = SIZE - WALL - b.r; b.vy = -Math.abs(b.vy);
+        if (b.type === 'assassin' && b.dashing) assassinWallStop(b);
+      }
+    }
+    mainCollisions(now);
+    if (battleTypes.smith) updateSmiths(dt);
+    if (battleTypes.rapper) {
+      updateRappers(dt);
+      updateWaves(dt, now);
+    }
+    if (battleTypes.talented) {
+      for (const b of balls) auraAttack(b, now, dt);
+    }
+    if (allies.length) updateAllies(now);
+    checkGameOver();
+    if (hitlerSuicidePending) {
+      if (gameOver) hitlerSuicide = true;
+      hitlerSuicidePending = false;
+    }
+  }
+
+  // Бой окончен, когда остался один живой круг (или ни одного — ничья).
+  function checkGameOver() {
+    if (gameOver) return;
+    const alive = balls.filter(b => b.hp > 0);
+    if (alive.length > 1) return;
+
+    gameOver = true;
+    if (alive.length === 0) {
+      isDraw = true;
+      winner = null;
+    } else {
+      isDraw = false;
+      winner = alive[0];
+    }
+
+    // в турнире сразу засчитываем победу в текущей серии
+    if (mode === 'tournament' && tournament && !tournament.over && !isDraw && winner) {
+      const side = winner === balls[0] ? 'a' : 'b';
+      tournament.score[side] += 1;
+      renderBracket();
+    }
+  }
+
+  function indicatorFor(b) {
+    const def = 'rgba(230,237,243,.35)';
+    if (b.type === 'berserk') {
+      const ratio = b.resistant
+        ? 1 - (b.abilityTimer - BERSERK_CHARGE) / BERSERK_DURATION
+        : b.abilityTimer / BERSERK_CHARGE;
+      return {
+        ratio,
+        color: b.resistant ? '#d29922' : '#8b949e',
+        border: b.resistant ? 'rgba(210,153,34,.9)' : def
+      };
+    }
+    if (b.type === 'assassin') {
+      const ratio = b.invuln
+        ? 1 - (b.abilityTimer - ASSASSIN_CHARGE) / ASSASSIN_DURATION
+        : b.abilityTimer / ASSASSIN_CHARGE;
+      return {
+        ratio,
+        color: b.invuln ? '#ffffff' : '#8b949e',
+        border: b.invuln ? 'rgba(255,255,255,.9)' : def
+      };
+    }
+    if (b.type === 'smith') {
+      return { ratio: b.smithTimer / SMITH_TICK, color: b.color, border: def };
+    }
+    if (b.type === 'rapper') {
+      return { ratio: b.waveTimer / WAVE_INTERVAL, color: b.color, border: def };
+    }
+    if (b.type === 'hitler') {
+      if (b.dying) {
+        return { ratio: b.deathTimer / HITLER_DEATH_DELAY, color: '#f85149', border: 'rgba(248,81,73,.8)' };
+      }
+      return { ratio: b.summonTimer / HITLER_SUMMON_INTERVAL, color: b.color, border: def };
+    }
+    if (b.type === 'vampire') {
+      if (b.attached) {
+        return { ratio: 1 - b.attachTimer / VAMPIRE_ATTACH_DURATION, color: '#c2255c', border: 'rgba(194,37,92,.9)' };
+      }
+      return { ratio: b.abilityTimer / VAMPIRE_CHARGE, color: b.color, border: def };
+    }
+    if (b.type === 'pythagoras') {
+      // три сегмента: каждый показывает свою точку
+      return {
+        segments: 3,
+        done: b.points.length,
+        ratio: b.pointTimer / PYTH_POINT_INTERVAL,
+        color: b.color,
+        border: def
+      };
+    }
+    return null;
+  }
+
+  function drawHealthBar(b) {
+    const w = 64, h = 7;
+    const x = b.x - w / 2;
+    const y = Math.max(WALL + 2, b.y - b.r - 16);
+    const ratio = b.hp / b.maxHp;
+
+    ctx.fillStyle = 'rgba(13,17,23,.85)';
+    ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = ratio > 0.5 ? '#3fb950' : ratio > 0.25 ? '#d29922' : '#f85149';
+    ctx.fillRect(x, y, w * ratio, h);
+    ctx.strokeStyle = 'rgba(230,237,243,.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+
+    const ind = indicatorFor(b);
+    if (ind) {
+      const by = y + h + 3;
+      const bh = 4;
+      const val = Math.max(0, Math.min(1, ind.ratio));
+      ctx.fillStyle = 'rgba(13,17,23,.85)';
+      ctx.fillRect(x - 1, by - 1, w + 2, bh + 2);
+      ctx.lineWidth = 1;
+      if (ind.segments) {
+        const gap = 2;
+        const sw = (w - gap * (ind.segments - 1)) / ind.segments;
+        for (let i = 0; i < ind.segments; i++) {
+          const sx = x + i * (sw + gap);
+          let fill = 0;
+          if (i < ind.done) fill = 1;
+          else if (i === ind.done) fill = val;
+          if (fill > 0) {
+            ctx.fillStyle = ind.color;
+            ctx.fillRect(sx, by, sw * fill, bh);
+          }
+          ctx.strokeStyle = ind.border;
+          ctx.strokeRect(sx + 0.5, by + 0.5, sw - 1, bh - 1);
+        }
+      } else {
+        ctx.fillStyle = ind.color;
+        ctx.fillRect(x, by, w * val, bh);
+        ctx.strokeStyle = ind.border;
+        ctx.strokeRect(x + 0.5, by + 0.5, w - 1, bh - 1);
+      }
+    }
+
+    ctx.fillStyle = '#e6edf3';
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    const label = b.type === 'smith'
+      ? Math.ceil(b.hp) + ' HP · ' + b.smithDamage + ' ур.'
+      : Math.ceil(b.hp) + ' HP';
+    ctx.fillText(label, b.x, y - 3);
+  }
+
+  function drawAllies() {
+    for (const al of allies) {
+      ctx.save();
+      const g = ctx.createRadialGradient(
+        al.x - al.r * 0.35, al.y - al.r * 0.35, al.r * 0.15,
+        al.x, al.y, al.r
+      );
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.25, TYPE_COLORS.hitler);
+      g.addColorStop(1, TYPE_COLORS.hitler);
+      ctx.beginPath();
+      ctx.arc(al.x, al.y, al.r, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.shadowColor = TYPE_COLORS.hitler;
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.restore();
+
+      const w = al.r * 2, h = 3;
+      const bx = al.x - al.r;
+      const by = al.y - al.r - 8;
+      ctx.fillStyle = 'rgba(13,17,23,.85)';
+      ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
+      ctx.fillStyle = '#3fb950';
+      ctx.fillRect(bx, by, w * (al.hp / al.maxHp), h);
+    }
+  }
+
+  function drawVampires() {
+    for (const b of balls) {
+      if (b.type !== 'vampire' || !b.attached || b.attached.hp <= 0) continue;
+      const target = b.attached;
+      const pulse = 0.5 + 0.5 * Math.sin(simTime / 110);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(194,37,92,' + (0.5 + 0.35 * pulse) + ')';
+      ctx.lineWidth = 2 + 1.5 * pulse;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(target.x, target.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r + 5 + pulse * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(194,37,92,.8)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawPythagoras() {
+    for (const b of balls) {
+      if (b.type !== 'pythagoras' || b.hp <= 0) continue;
+      const color = TYPE_COLORS.pythagoras;
+
+      for (const [s1, s2] of pythBeamSegments(b)) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(s1.x, s1.y);
+        ctx.lineTo(s2.x, s2.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of b.points) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, PYTH_POINT_R, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (b.triangle) {
+        const t = b.triangle;
+        const fade = Math.max(0, Math.min(1, (PYTH_TRIANGLE_DURATION - t.t) / 600));
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(t.a.x, t.a.y);
+        ctx.lineTo(t.c.x, t.c.y);
+        ctx.lineTo(t.d.x, t.d.y);
+        ctx.closePath();
+        ctx.globalAlpha = 0.15 + 0.12 * fade;
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.globalAlpha = 0.45 + 0.45 * fade;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 16;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, SIZE, SIZE);
+
+    // стенки квадрата
+    ctx.lineWidth = WALL;
+    ctx.strokeStyle = '#30363d';
+    ctx.strokeRect(WALL / 2, WALL / 2, SIZE - WALL, SIZE - WALL);
+
+    // аура талантов
+    for (const b of balls) {
+      if (b.type !== 'talented' || b.hp <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, AURA_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = b.color;
+      ctx.fill();
+      ctx.globalAlpha = 0.55;
+      ctx.setLineDash([5, 7]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = b.color;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // ударные волны рэперов
+    for (const b of balls) {
+      if (b.type !== 'rapper') continue;
+      for (const w of b.waves) {
+        const p = Math.min(1, w.r / WAVE_RADIUS);
+        ctx.save();
+        ctx.globalAlpha = 0.7 * (1 - p);
+        ctx.beginPath();
+        ctx.arc(w.ox, w.oy, w.r, 0, Math.PI * 2);
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 1 + 4 * (1 - p);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    drawVampires();
+    drawPythagoras();
+    drawAllies();
+
+    for (const b of balls) {
+      if (b.hp <= 0) continue;
+      const g = ctx.createRadialGradient(
+        b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.15,
+        b.x, b.y, b.r
+      );
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.25, b.color);
+      g.addColorStop(1, b.color);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.shadowColor = b.color;
+      ctx.shadowBlur = 24;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // светлый ободок, чтобы чёрная дыра была видна на тёмном фоне
+      if (b.type === 'berserk') {
+        ctx.strokeStyle = 'rgba(230,237,243,.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // внутреннее кольцо кузнеца
+      if (b.type === 'smith') {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * 0.55, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(230,237,243,.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // щит берсерка в режиме сопротивления / щит ассасина в рывке
+      if ((b.type === 'berserk' && b.resistant) || (b.type === 'assassin' && b.invuln)) {
+        const pulse = 0.5 + 0.5 * Math.sin(simTime / 120);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 7 + pulse * 3, 0, Math.PI * 2);
+        ctx.strokeStyle = b.type === 'berserk' ? 'rgba(210,153,34,.9)' : 'rgba(255,255,255,.9)';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = b.type === 'berserk' ? '#d29922' : b.color;
+        ctx.shadowBlur = 18;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // вспышка при получении урона
+      if (simTime - b.flash < FLASH_TIME) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,.9)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    for (const b of balls) if (b.hp > 0) drawHealthBar(b);
+
+    if (paused || gameOver) {
+      ctx.fillStyle = 'rgba(13,17,23,.65)';
+      ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = '600 34px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (gameOver) {
+        let title, sub;
+        if (mode === 'tournament' && tournament && tournament.over) {
+          title = 'Чемпион: ' + TYPE_NAMES[tournament.champion];
+          sub = 'R — новый турнир · M — режимы';
+        } else if (hitlerSuicide) {
+          title = 'Гитлер застрелился';
+          if (mode === 'tournament') {
+            const final = isFinalRound();
+            sub = (final ? 'Финал · ' : 'Раунд ' + (tournament.ri + 1) + ' · ') +
+              'Счёт ' + tournament.score.a + ':' + tournament.score.b;
+          } else {
+            sub = 'R — заново · M — режимы';
+          }
+        } else if (isDraw) {
+          title = 'Ничья';
+          sub = mode === 'tournament' ? 'Переигровка…' : 'R — заново · M — режимы';
+        } else {
+          title = 'Победил: ' + TYPE_NAMES[winner.type];
+          if (mode === 'tournament') {
+            const final = isFinalRound();
+            sub = (final ? 'Финал · ' : 'Раунд ' + (tournament.ri + 1) + ' · ') +
+              'Счёт ' + tournament.score.a + ':' + tournament.score.b;
+          } else {
+            sub = 'R — заново · M — режимы';
+          }
+        }
+        ctx.fillText(title, SIZE / 2, SIZE / 2 - 16);
+        ctx.font = '400 18px system-ui, sans-serif';
+        ctx.fillStyle = '#8b949e';
+        ctx.fillText(sub, SIZE / 2, SIZE / 2 + 26);
+      } else {
+        ctx.fillText('Пауза', SIZE / 2, SIZE / 2);
+      }
+    }
+  }
+
+  let lastTime = performance.now();
+  let simTime = performance.now();
+
+  function loop(now = performance.now()) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    if (!paused && !menuOpen) {
+      if (gameOver) {
+        if (mode === 'tournament' && tournament && !tournament.over) {
+          tournament.delay += dt * 1000;
+          if (tournament.delay >= 1200) {
+            tournament.delay = 0;
+            advanceTournament();
+          }
+        }
+      } else {
+        const scaled = dt * timeScale;
+        simTime += scaled * 1000;
+        const steps = Math.max(1, Math.round(timeScale));
+        const subDt = scaled / steps;
+        for (let i = 0; i < steps; i++) {
+          step(simTime, subDt);
+          if (gameOver) break;
+        }
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // --- перетаскивание мышью/пальцем ---
+  function toCanvas(e) {
+    const rect = canvas.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * (SIZE / rect.width);
+    const py = (e.clientY - rect.top) * (SIZE / rect.height);
+    return { x: px, y: py };
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    pointer = toCanvas(e);
+    for (const b of balls) {
+      if (b.hp <= 0) continue;
+      if (Math.hypot(pointer.x - b.x, pointer.y - b.y) <= b.r) { drag = b; break; }
+    }
+    if (drag) canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const p = toCanvas(e);
+    drag.x = Math.max(WALL + drag.r, Math.min(SIZE - WALL - drag.r, p.x));
+    drag.y = Math.max(WALL + drag.r, Math.min(SIZE - WALL - drag.r, p.y));
+  });
+
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+
+  const speeds = document.getElementById('speeds');
+  speeds.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    timeScale = Number(btn.dataset.speed);
+    speeds.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === btn));
+  });
+
+  const pauseBtn = document.getElementById('pauseBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const menuBtn = document.getElementById('menuBtn');
+
+  function syncPauseButton() {
+    pauseBtn.textContent = paused ? 'Продолжить' : 'Пауза';
+  }
+
+  pauseBtn.addEventListener('click', () => {
+    paused = !paused;
+    syncPauseButton();
+  });
+  restartBtn.addEventListener('click', () => {
+    restartMode();
+    syncPauseButton();
+  });
+  menuBtn.addEventListener('click', () => openMenu());
+  syncPauseButton();
+
+  const menu = document.getElementById('menu');
+  const modeDesc = document.getElementById('modeDesc');
+  const modeButtons = document.querySelectorAll('#modes button');
+  const duelSetup = document.getElementById('duelSetup');
+  const typeRows = [
+    { el: document.getElementById('typesA'), normal: document.getElementById('normalA'), desc: document.getElementById('descA'), dot: document.getElementById('dotA'), index: 0 },
+    { el: document.getElementById('typesB'), normal: document.getElementById('normalB'), desc: document.getElementById('descB'), dot: document.getElementById('dotB'), index: 1 }
+  ];
+
+  function renderDuelSetup() {
+    typeRows.forEach(row => {
+      row.normal.classList.toggle('on', duelTypes[row.index] === 'normal');
+      row.el.querySelectorAll('button').forEach(btn => {
+        btn.classList.toggle('on', btn.dataset.type === duelTypes[row.index]);
+      });
+      const type = duelTypes[row.index];
+      row.desc.textContent = TYPE_DESCRIPTIONS[type] || '';
+      row.dot.style.color = colorFor(type);
+      row.dot.style.background = colorFor(type);
+    });
+  }
+
+  function selectDuelType(index, type) {
+    const other = index === 0 ? 1 : 0;
+    if (type !== 'normal' && duelTypes[other] === type) duelTypes[other] = duelTypes[index];
+    duelTypes[index] = type;
+    renderDuelSetup();
+  }
+
+  typeRows.forEach(row => {
+    Object.keys(TYPE_NAMES).filter(type => type !== 'normal').forEach(type => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.type = type;
+      btn.textContent = TYPE_NAMES[type];
+      row.el.appendChild(btn);
+    });
+    row.normal.addEventListener('click', () => selectDuelType(row.index, 'normal'));
+    row.el.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      selectDuelType(row.index, btn.dataset.type);
+    });
+  });
+
+  function renderMode() {
+    modeButtons.forEach(btn => btn.classList.toggle('on', btn.dataset.mode === mode));
+    modeDesc.textContent = MODE_DESCRIPTIONS[mode] || '';
+    duelSetup.classList.toggle('hidden', mode !== 'normal');
+    renderDuelSetup();
+  }
+
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      renderMode();
+    });
+  });
+
+  renderMode();
+
+  function startMode() {
+    if (mode === 'tournament') startTournament();
+    else if (mode === 'battle') resetBattle();
+    else resetNormal();
+  }
+
+  const simOverlay = document.getElementById('sim');
+  const simBody = document.getElementById('simBody');
+  const simClose = document.getElementById('simClose');
+  const simulateBtn = document.getElementById('simulate');
+  const simSpeedEl = document.getElementById('simSpeed');
+  let simRunning = false;
+  let simCancel = null;
+  let simSpeed = 16000;
+
+  simSpeedEl.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn || !simRunning) return;
+    simSpeed = Number(btn.dataset.simSpeed) || 16000;
+    simSpeedEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === btn));
+  });
+
+  function simPct(n, total) {
+    if (!total) return '0%';
+    return (n / total * 100).toFixed(1).replace(/\.0$/, '') + '%';
+  }
+
+  function renderSim(stats, types, totalBattles, totalDraws) {
+    let html = '<p class="sim-note">Всего боёв: ' + totalBattles +
+      ' · ничьих: ' + totalDraws + ' (' + simPct(totalDraws, totalBattles) +
+      '). По 100 боёв на каждую пару классов, без обычного круга и без лимита времени; бои показываются в таймлапсе.</p>';
+    html += '<table class="sim-table"><thead><tr><th>Класс</th><th>Победы</th><th>Ничьи</th><th>Поражения</th><th>Боёв</th></tr></thead><tbody>';
+    types.forEach(t => {
+      const s = stats[t];
+      const total = s.wins + s.draws + s.losses;
+      html += '<tr><td>' + TYPE_NAMES[t] + '</td><td>' + simPct(s.wins, total) +
+        '</td><td>' + simPct(s.draws, total) + '</td><td>' + simPct(s.losses, total) +
+        '</td><td>' + total + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    html += '<h2 class="sim-subtitle">С каждым соперником</h2><div class="sim-grid">';
+    types.forEach(t => {
+      const s = stats[t];
+      const total = s.wins + s.draws + s.losses;
+      html += '<div class="sim-card"><h3>' + TYPE_NAMES[t] + ' <span>' +
+        simPct(s.wins, total) + ' побед</span></h3>';
+      html += '<p class="sim-desc">' + TYPE_DESCRIPTIONS[t] + '</p>';
+      html += '<table class="sim-table"><thead><tr><th>Соперник</th><th>Поб.</th><th>Ничьи</th><th>Пор.</th></tr></thead><tbody>';
+      types.forEach(o => {
+        if (o === t) return;
+        const r = s.vs[o];
+        const games = r.wins + r.draws + r.losses;
+        html += '<tr><td>' + TYPE_NAMES[o] + '</td><td>' + simPct(r.wins, games) +
+          '</td><td>' + simPct(r.draws, games) + '</td><td>' + simPct(r.losses, games) + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    });
+    html += '</div>';
+    simBody.innerHTML = html;
+  }
+
+  function runSimulation() {
+    if (simRunning) return;
+    simRunning = true;
+    simulateBtn.disabled = true;
+
+    const types = Object.keys(TYPE_NAMES).filter(t => t !== 'normal');
+    const stats = {};
+    types.forEach(t => {
+      stats[t] = { wins: 0, draws: 0, losses: 0, vs: {} };
+      types.forEach(o => {
+        if (o !== t) stats[t].vs[o] = { wins: 0, draws: 0, losses: 0 };
+      });
+    });
+
+    const pairs = [];
+    for (let i = 0; i < types.length; i++) {
+      for (let j = i + 1; j < types.length; j++) pairs.push([types[i], types[j]]);
+    }
+    const totalBattles = pairs.length * 100;
+    const simDt = 1 / 60;
+
+    const saved = {
+      balls, allies, mode, tournament, gameOver, winner, isDraw,
+      hitlerSuicide, size: SIZE, waveRadius: WAVE_RADIUS, paused, drag
+    };
+    const menuWasHidden = menu.classList.contains('hidden');
+
+    mode = 'normal';
+    tournament = null;
+    menu.classList.add('hidden');
+
+    simOverlay.classList.remove('hidden');
+    simOverlay.classList.add('live');
+    simSpeedEl.classList.remove('hidden');
+    simSpeedEl.querySelectorAll('button').forEach(x => {
+      x.classList.toggle('on', Number(x.dataset.simSpeed) === simSpeed);
+    });
+    simBody.innerHTML = '<p class="sim-note" id="simStatus"></p><div class="progress"><div id="simBar"></div></div>';
+    const status = document.getElementById('simStatus');
+    const bar = document.getElementById('simBar');
+    simClose.disabled = false;
+    simClose.textContent = 'Стоп';
+
+    let pairIndex = 0;
+    let battleIndex = 0;
+    let battleNo = 0;
+    let totalDraws = 0;
+    let battle = null;
+    let carry = 0;
+    let frameId = 0;
+    let lastNow = performance.now();
+
+    function restore() {
+      balls = saved.balls;
+      allies = saved.allies;
+      mode = saved.mode;
+      tournament = saved.tournament;
+      gameOver = saved.gameOver;
+      winner = saved.winner;
+      isDraw = saved.isDraw;
+      hitlerSuicide = saved.hitlerSuicide;
+      hitlerSuicidePending = false;
+      paused = saved.paused;
+      drag = saved.drag;
+      SIZE = saved.size;
+      WAVE_RADIUS = saved.waveRadius;
+      canvas.width = saved.size;
+      canvas.height = saved.size;
+      syncBattleTypes();
+      simOverlay.classList.remove('live');
+      simSpeedEl.classList.add('hidden');
+      if (!menuWasHidden) menu.classList.remove('hidden');
+      draw();
+    }
+
+    function updateProgress() {
+      const vs = battle ? ' · ' + TYPE_NAMES[battle.a] + ' vs ' + TYPE_NAMES[battle.b] : '';
+      status.textContent = 'Симуляция: ' + battleNo + ' / ' + totalBattles + ' боёв' + vs;
+      bar.style.width = (battleNo / totalBattles * 100).toFixed(1) + '%';
+    }
+
+    function record(a, b, result) {
+      const A = stats[a], B = stats[b];
+      if (result === 'a') {
+        A.wins++; B.losses++;
+        A.vs[b].wins++; B.vs[a].losses++;
+      } else if (result === 'b') {
+        B.wins++; A.losses++;
+        B.vs[a].wins++; A.vs[b].losses++;
+      } else {
+        A.draws++; B.draws++;
+        A.vs[b].draws++; B.vs[a].draws++;
+      }
+    }
+
+    function beginBattle() {
+      const pair = pairs[pairIndex];
+      resetDuel(pair[0], pair[1]);
+      battle = { a: pair[0], b: pair[1], t: 0 };
+      updateProgress();
+    }
+
+    function endBattle() {
+      let result;
+      if (!gameOver || isDraw) result = 'draw';
+      else if (winner === balls[0]) result = 'a';
+      else result = 'b';
+      if (result === 'draw') totalDraws++;
+      record(battle.a, battle.b, result);
+      battleNo++;
+      battleIndex++;
+      if (battleIndex >= 100) {
+        battleIndex = 0;
+        pairIndex++;
+      }
+      battle = null;
+      updateProgress();
+    }
+
+    function finish() {
+      if (!simRunning) return;
+      restore();
+      simRunning = false;
+      simCancel = null;
+      simulateBtn.disabled = false;
+      simClose.disabled = false;
+      simClose.textContent = 'Закрыть';
+      renderSim(stats, types, totalBattles, totalDraws);
+    }
+
+    function fail(err) {
+      restore();
+      simRunning = false;
+      simCancel = null;
+      simulateBtn.disabled = false;
+      simClose.disabled = false;
+      simClose.textContent = 'Закрыть';
+      simBody.textContent = 'Ошибка симуляции: ' + err.message;
+    }
+
+    function frame(now) {
+      if (!simRunning) return;
+      const realDt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      let budget = carry + realDt * simSpeed;
+      try {
+        while (budget >= simDt && pairIndex < pairs.length) {
+          if (!battle) beginBattle();
+          battle.t += simDt;
+          step(battle.t * 1000, simDt);
+          budget -= simDt;
+          if (gameOver) endBattle();
+        }
+        carry = Math.max(0, budget);
+        if (pairIndex >= pairs.length) {
+          finish();
+          return;
+        }
+        updateProgress();
+        frameId = requestAnimationFrame(frame);
+      } catch (err) {
+        fail(err);
+      }
+    }
+
+    simCancel = () => {
+      if (!simRunning) return;
+      simRunning = false;
+      if (frameId) cancelAnimationFrame(frameId);
+      simCancel = null;
+      restore();
+      simulateBtn.disabled = false;
+      simClose.disabled = false;
+      simClose.textContent = 'Закрыть';
+      simOverlay.classList.add('hidden');
+    };
+
+    updateProgress();
+    frameId = requestAnimationFrame(frame);
+  }
+
+  simulateBtn.addEventListener('click', runSimulation);
+  simClose.addEventListener('click', () => {
+    if (simRunning && simCancel) simCancel();
+    else simOverlay.classList.add('hidden');
+  });
+
+  document.getElementById('play').addEventListener('click', () => {
+    menu.classList.add('hidden');
+    menuOpen = false;
+    startMode();
+    syncPauseButton();
+  });
+
+  function openMenu() {
+    menuOpen = true;
+    paused = false;
+    menu.classList.remove('hidden');
+    bracketEl.classList.add('hidden');
+    renderMode();
+    syncPauseButton();
+  }
+
+  window.addEventListener('keydown', e => {
+    if (menuOpen) return;
+    if (e.code === 'Space') { e.preventDefault(); paused = !paused; syncPauseButton(); }
+    if (e.code === 'KeyR') { restartMode(); syncPauseButton(); }
+    if (e.code === 'KeyM') openMenu();
+  });
+
+  resetNormal();
+  loop();
+})();
+</script>
+</body>
+</html>
