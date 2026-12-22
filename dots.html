@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080d17">
+<meta name="color-scheme" content="dark">
+<title>Точки и квадраты — 7×7</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { height: 100%; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #e8eefc;
+    background:
+      radial-gradient(60vmax 60vmax at 10% -10%, rgba(255, 93, 115, .10), transparent 60%),
+      radial-gradient(60vmax 60vmax at 100% 110%, rgba(56, 182, 255, .12), transparent 60%),
+      #080d17;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(.95); }
+
+  .p1 {
+    --c: #ff5d73;
+    --c-light: #ff93a2;
+    --c-soft: rgba(255, 93, 115, .13);
+    --c-border: rgba(255, 93, 115, .6);
+    --c-glow: rgba(255, 93, 115, .35);
+  }
+  .p2 {
+    --c: #38b6ff;
+    --c-light: #7dd3ff;
+    --c-soft: rgba(56, 182, 255, .13);
+    --c-border: rgba(56, 182, 255, .6);
+    --c-glow: rgba(56, 182, 255, .35);
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 10px var(--c);
+    flex: none;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.7vh, 16px);
+    gap: clamp(8px, 1.7dvh, 16px);
+  }
+
+  .top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: .2px; }
+  .brand-sub { font-size: 12px; color: #8494b3; margin-top: 2px; font-weight: 500; }
+
+  .btn-ghost {
+    padding: 9px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #c9d6ee;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .09);
+    transition: background .15s, border-color .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn-ghost:hover { background: rgba(255, 255, 255, .1); }
+
+  .scores { width: 100%; display: flex; gap: 10px; }
+
+  .score {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .04);
+    border: 1.5px solid rgba(255, 255, 255, .07);
+    transition: border-color .2s, background .2s, box-shadow .25s;
+  }
+  .score-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .score-name { font-size: 13px; font-weight: 600; color: #93a4c2; white-space: nowrap; transition: color .2s; }
+  .score-pts {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    color: #b9c7e2;
+    font-variant-numeric: tabular-nums;
+    transition: color .2s;
+  }
+  .score-pts.bump { animation: bump .4s cubic-bezier(.2, 1.6, .4, 1); }
+  @keyframes bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+  .score.active {
+    border-color: var(--c-border);
+    background: linear-gradient(180deg, var(--c-soft), rgba(255, 255, 255, .03));
+    box-shadow: 0 10px 30px -12px var(--c-glow);
+  }
+  .score.active .score-name { color: #eef3fd; }
+  .score.active .score-pts { color: var(--c-light); }
+
+  .board-wrap {
+    position: relative;
+    width: min(94vw, 58vh, 600px);
+    width: min(94vw, 58dvh, 600px);
+    aspect-ratio: 1 / 1;
+    flex: none;
+    border-radius: 4.7%;
+    background: #121a2c;
+    box-shadow: 0 26px 60px -24px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 255, 255, .05);
+  }
+  #board {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 4.7%;
+    touch-action: none;
+    font-family: inherit;
+  }
+
+  .edge { fill: none; stroke-width: 9; stroke-linecap: round; }
+  .edge.pop { animation: edgePop .18s ease-out; }
+  @keyframes edgePop { from { opacity: 0; } to { opacity: 1; } }
+
+  .preview {
+    fill: none;
+    stroke-width: 9;
+    stroke-linecap: round;
+    opacity: 0;
+    transition: opacity .12s ease;
+    pointer-events: none;
+  }
+  .preview.on { opacity: .32; }
+
+  .dot-node { fill: #93a5c4; }
+
+  .sq-group {
+    opacity: 0;
+    transform: scale(.6);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity .2s ease, transform .32s cubic-bezier(.2, 1.5, .4, 1);
+    pointer-events: none;
+  }
+  .sq-group.show { opacity: 1; transform: scale(1); }
+  .sq-cross {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 11;
+    stroke-linecap: round;
+    opacity: .92;
+    pointer-events: none;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    border-radius: 4.7%;
+    background: rgba(7, 11, 20, .74);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  .result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    padding: 18px 24px;
+    border-radius: 20px;
+    background: rgba(19, 27, 45, .92);
+    border: 1px solid rgba(255, 255, 255, .1);
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8);
+    transform: scale(.88);
+    transition: transform .32s cubic-bezier(.2, 1.4, .4, 1);
+    max-width: 100%;
+  }
+  .overlay.show .result { transform: scale(1); }
+  .result-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #7f90af;
+  }
+  .result-title {
+    font-size: clamp(20px, 6vw, 26px);
+    font-weight: 800;
+    line-height: 1.15;
+    color: #eef3fd;
+  }
+  .result-title.p1, .result-title.p2 { color: var(--c-light); }
+
+  .result-score {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .rs { display: inline-flex; align-items: center; gap: 7px; }
+  .rs.p1, .rs.p2 { color: var(--c-light); }
+  .rs .dot { width: 9px; height: 9px; }
+  .rs-sep { color: #5b6b88; }
+
+  .btn-primary {
+    margin-top: 4px;
+    padding: 12px 22px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, #5b7cff, #8b5cf6);
+    box-shadow: 0 12px 26px -12px rgba(99, 108, 255, .65);
+    transition: transform .1s, filter .15s;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .07);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #c9d6ee;
+    text-align: center;
+    line-height: 1.25;
+    max-width: 100%;
+    min-height: 38px;
+  }
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 10px var(--c);
+    flex: none;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(.6); opacity: .5; }
+  }
+
+  @media (max-width: 370px) {
+    .score { padding: 9px 10px; gap: 6px; }
+    .score-name { font-size: 12px; }
+    .score-pts { font-size: 25px; }
+    .score-info { gap: 6px; }
+  }
+
+  @media (max-height: 560px) {
+    .app {
+      justify-content: center;
+      gap: 6px;
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .brand-sub { display: none; }
+    .brand-title { font-size: 14px; }
+    .btn-ghost { padding: 7px 12px; font-size: 12px; }
+    .score { padding: 6px 12px; border-radius: 13px; }
+    .score-pts { font-size: 22px; }
+    .score-name { font-size: 12px; }
+    .status { padding: 6px 14px; font-size: 12.5px; min-height: 32px; }
+    .board-wrap {
+      width: min(94vw, 54vh, 520px);
+      width: min(94vw, 54dvh, 520px);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-title">Точки и квадраты</div>
+      <div class="brand-sub">7 × 7 · один телефон</div>
+    </div>
+    <button class="btn-ghost" id="restart" type="button">Заново</button>
+  </header>
+
+  <section class="scores">
+    <div class="score p1 active" id="card1">
+      <div class="score-info">
+        <span class="dot"></span>
+        <span class="score-name">Игрок 1</span>
+      </div>
+      <div class="score-pts" id="score1">0</div>
+    </div>
+    <div class="score p2" id="card2">
+      <div class="score-info">
+        <span class="dot"></span>
+        <span class="score-name">Игрок 2</span>
+      </div>
+      <div class="score-pts" id="score2">0</div>
+    </div>
+  </section>
+
+  <main class="board-wrap">
+    <svg id="board" viewBox="0 0 680 680" role="img" aria-label="Игровое поле: 7 на 7 точек"></svg>
+    <div class="overlay" id="overlay" aria-hidden="true">
+      <div class="result">
+        <div class="result-kicker">Игра окончена</div>
+        <div class="result-title" id="resultTitle"></div>
+        <div class="result-score">
+          <span class="rs p1"><span class="dot"></span><b id="rs1">0</b></span>
+          <span class="rs-sep">:</span>
+          <span class="rs p2"><b id="rs2">0</b><span class="dot"></span></span>
+        </div>
+        <button class="btn-primary" id="again" type="button">Играть снова</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="status" aria-live="polite">
+    <span class="status-dot p1" id="statusDot"></span>
+    <span id="statusText">Ходит Игрок 1</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const DOTS = 7;
+  const CELLS = DOTS - 1;
+  const PAD = 40;
+  const STEP = 100;
+  const SIZE = PAD * 2 + STEP * CELLS;
+  const DOT_R = 6.5;
+  const MAX_DIST = 46;
+  const TOTAL_EDGES = 2 * CELLS * DOTS;
+
+  const COLORS = {
+    1: { main: '#ff5d73', grad: 'url(#grad1)' },
+    2: { main: '#38b6ff', grad: 'url(#grad2)' }
+  };
+
+  const board = document.getElementById('board');
+  const overlay = document.getElementById('overlay');
+  const score1El = document.getElementById('score1');
+  const score2El = document.getElementById('score2');
+  const card1 = document.getElementById('card1');
+  const card2 = document.getElementById('card2');
+  const statusText = document.getElementById('statusText');
+  const statusDot = document.getElementById('statusDot');
+  const resultTitle = document.getElementById('resultTitle');
+  const rs1 = document.getElementById('rs1');
+  const rs2 = document.getElementById('rs2');
+  const restartBtn = document.getElementById('restart');
+  const againBtn = document.getElementById('again');
+
+  let squares = [];
+  let hEdges = [];
+  let vEdges = [];
+  let allEdges = [];
+  let preview = null;
+  let previewEdge = null;
+
+  let current = 1;
+  let scores = [0, 0];
+  let placedEdges = 0;
+  let lastGain = 0;
+  let gameOver = false;
+
+  const svgEl = (tag, attrs) => {
+    const el = document.createElementNS(SVG_NS, tag);
+    if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  };
+
+  function makeGradient(id, c1, c2) {
+    const g = svgEl('linearGradient', { id, x1: '0', y1: '0', x2: '1', y2: '1' });
+    g.appendChild(svgEl('stop', { offset: '0%', 'stop-color': c1 }));
+    g.appendChild(svgEl('stop', { offset: '100%', 'stop-color': c2 }));
+    return g;
+  }
+
+  function plural(n) {
+    const a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return 'квадрат';
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'квадрата';
+    return 'квадратов';
+  }
+
+  function vibrate(pattern) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) {}
+  }
+
+  function buildBoard() {
+    board.innerHTML = '';
+    previewEdge = null;
+    board.style.cursor = '';
+
+    const defs = svgEl('defs');
+    defs.appendChild(makeGradient('grad1', '#ff95a3', '#ff4d68'));
+    defs.appendChild(makeGradient('grad2', '#7cd6ff', '#2b99ff'));
+    board.appendChild(defs);
+
+    board.appendChild(svgEl('rect', {
+      x: 0, y: 0, width: SIZE, height: SIZE, rx: 32,
+      fill: '#121a2c', stroke: 'rgba(255,255,255,0.07)', 'stroke-width': 2
+    }));
+
+    const sqLayer = svgEl('g');
+    const edgeLayer = svgEl('g');
+    const dotLayer = svgEl('g');
+    board.appendChild(sqLayer);
+    board.appendChild(edgeLayer);
+    board.appendChild(dotLayer);
+
+    squares = [];
+    for (let y = 0; y < CELLS; y++) {
+      squares[y] = [];
+      for (let x = 0; x < CELLS; x++) {
+        const group = svgEl('g', { class: 'sq-group' });
+        const rect = svgEl('rect', {
+          x: PAD + x * STEP + 10,
+          y: PAD + y * STEP + 10,
+          width: STEP - 20,
+          height: STEP - 20,
+          rx: 14,
+          fill: 'none'
+        });
+        const cx = PAD + x * STEP + STEP / 2;
+        const cy = PAD + y * STEP + STEP / 2;
+        const cross = svgEl('path', {
+          d: 'M ' + (cx - 19) + ' ' + (cy - 19) + ' L ' + (cx + 19) + ' ' + (cy + 19) +
+             ' M ' + (cx + 19) + ' ' + (cy - 19) + ' L ' + (cx - 19) + ' ' + (cy + 19),
+          class: 'sq-cross'
+        });
+        group.appendChild(rect);
+        group.appendChild(cross);
+        sqLayer.appendChild(group);
+        squares[y][x] = { owner: 0, group, rect };
+      }
+    }
+
+    hEdges = [];
+    vEdges = [];
+    allEdges = [];
+
+    for (let y = 0; y < DOTS; y++) {
+      hEdges[y] = [];
+      for (let x = 0; x < CELLS; x++) {
+        const ax = PAD + x * STEP;
+        const ay = PAD + y * STEP;
+        const bx = ax + STEP;
+        const by = ay;
+        const el = svgEl('line', { class: 'edge', x1: ax, y1: ay, x2: bx, y2: by });
+        const edge = { type: 'h', x, y, ax, ay, bx, by, owner: 0, el };
+        edgeLayer.appendChild(el);
+        hEdges[y][x] = edge;
+        allEdges.push(edge);
+      }
+    }
+
+    for (let y = 0; y < CELLS; y++) {
+      vEdges[y] = [];
+      for (let x = 0; x < DOTS; x++) {
+        const ax = PAD + x * STEP;
+        const ay = PAD + y * STEP;
+        const bx = ax;
+        const by = ay + STEP;
+        const el = svgEl('line', { class: 'edge', x1: ax, y1: ay, x2: bx, y2: by });
+        const edge = { type: 'v', x, y, ax, ay, bx, by, owner: 0, el };
+        edgeLayer.appendChild(el);
+        vEdges[y][x] = edge;
+        allEdges.push(edge);
+      }
+    }
+
+    preview = svgEl('line', { class: 'preview', x1: 0, y1: 0, x2: 0, y2: 0 });
+    edgeLayer.appendChild(preview);
+
+    for (let y = 0; y < DOTS; y++) {
+      for (let x = 0; x < DOTS; x++) {
+        dotLayer.appendChild(svgEl('circle', {
+          cx: PAD + x * STEP,
+          cy: PAD + y * STEP,
+          r: DOT_R,
+          class: 'dot-node'
+        }));
+      }
+    }
+  }
+
+  function adjacentSquares(edge) {
+    const res = [];
+    if (edge.type === 'h') {
+      if (edge.y > 0) res.push([edge.x, edge.y - 1]);
+      if (edge.y < CELLS) res.push([edge.x, edge.y]);
+    } else {
+      if (edge.x > 0) res.push([edge.x - 1, edge.y]);
+      if (edge.x < CELLS) res.push([edge.x, edge.y]);
+    }
+    return res;
+  }
+
+  function isSquareComplete(sx, sy) {
+    return hEdges[sy][sx].owner !== 0 &&
+      hEdges[sy + 1][sx].owner !== 0 &&
+      vEdges[sy][sx].owner !== 0 &&
+      vEdges[sy][sx + 1].owner !== 0;
+  }
+
+  function completeSquare(sx, sy, player) {
+    const sq = squares[sy][sx];
+    sq.owner = player;
+    sq.rect.setAttribute('fill', COLORS[player].grad);
+    sq.group.classList.add('show');
+  }
+
+  function nearestEdge(px, py) {
+    let best = null;
+    let bestD = MAX_DIST;
+    for (const edge of allEdges) {
+      const dx = edge.bx - edge.ax;
+      const dy = edge.by - edge.ay;
+      const len2 = dx * dx + dy * dy;
+      let t = ((px - edge.ax) * dx + (py - edge.ay) * dy) / len2;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      const qx = edge.ax + t * dx;
+      const qy = edge.ay + t * dy;
+      const d = Math.hypot(px - qx, py - qy);
+      if (d < bestD) { bestD = d; best = edge; }
+    }
+    return best;
+  }
+
+  function toBoardPoint(ev) {
+    const r = board.getBoundingClientRect();
+    const scale = Math.min(r.width, r.height) / SIZE;
+    return {
+      x: (ev.clientX - r.left - (r.width - SIZE * scale) / 2) / scale,
+      y: (ev.clientY - r.top - (r.height - SIZE * scale) / 2) / scale
+    };
+  }
+
+  function showPreview(edge) {
+    if (previewEdge === edge) return;
+    previewEdge = edge;
+    preview.setAttribute('x1', edge.ax);
+    preview.setAttribute('y1', edge.ay);
+    preview.setAttribute('x2', edge.bx);
+    preview.setAttribute('y2', edge.by);
+    preview.setAttribute('stroke', COLORS[current].main);
+    preview.classList.add('on');
+    board.style.cursor = 'pointer';
+  }
+
+  function hidePreview() {
+    if (!previewEdge) return;
+    previewEdge = null;
+    preview.classList.remove('on');
+    board.style.cursor = '';
+  }
+
+  function bumpScore(player) {
+    const el = player === 1 ? score1El : score2El;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+
+  function refreshUI() {
+    score1El.textContent = String(scores[0]);
+    score2El.textContent = String(scores[1]);
+    card1.classList.toggle('active', !gameOver && current === 1);
+    card2.classList.toggle('active', !gameOver && current === 2);
+    if (gameOver) return;
+
+    statusDot.className = 'status-dot ' + (current === 1 ? 'p1' : 'p2');
+    if (lastGain > 0) {
+      statusText.textContent = 'Игрок ' + current + ' закрыл ' + lastGain + ' ' + plural(lastGain) + ' — ходит ещё раз';
+    } else {
+      statusText.textContent = 'Ходит Игрок ' + current;
+    }
+  }
+
+  function endGame() {
+    gameOver = true;
+    lastGain = 0;
+    hidePreview();
+    refreshUI();
+
+    statusText.textContent = 'Игра окончена';
+    const s1 = scores[0];
+    const s2 = scores[1];
+    statusDot.className = 'status-dot ' + (s1 >= s2 ? 'p1' : 'p2');
+
+    let title = 'Ничья!';
+    let winClass = '';
+    if (s1 > s2) { title = 'Победил Игрок 1'; winClass = 'p1'; }
+    else if (s2 > s1) { title = 'Победил Игрок 2'; winClass = 'p2'; }
+
+    resultTitle.textContent = title;
+    resultTitle.className = 'result-title' + (winClass ? ' ' + winClass : '');
+    rs1.textContent = String(s1);
+    rs2.textContent = String(s2);
+
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function placeEdge(edge) {
+    if (gameOver || edge.owner !== 0) return;
+    const player = current;
+
+    edge.owner = player;
+    edge.el.setAttribute('stroke', COLORS[player].main);
+    edge.el.classList.add('pop');
+    placedEdges++;
+
+    let gained = 0;
+    for (const pair of adjacentSquares(edge)) {
+      const sx = pair[0];
+      const sy = pair[1];
+      if (squares[sy][sx].owner === 0 && isSquareComplete(sx, sy)) {
+        completeSquare(sx, sy, player);
+        gained++;
+      }
+    }
+
+    lastGain = gained;
+    scores[player - 1] += gained;
+    if (gained === 0) current = 3 - player;
+
+    hidePreview();
+    refreshUI();
+
+    if (gained > 0) {
+      bumpScore(player);
+      vibrate([10, 25, 15]);
+    } else {
+      vibrate(7);
+    }
+
+    if (placedEdges === TOTAL_EDGES) endGame();
+  }
+
+  function newGame() {
+    gameOver = false;
+    current = 1;
+    scores = [0, 0];
+    placedEdges = 0;
+    lastGain = 0;
+
+    overlay.classList.remove('show');
+    overlay.setAttribute('aria-hidden', 'true');
+
+    score1El.classList.remove('bump');
+    score2El.classList.remove('bump');
+
+    buildBoard();
+    refreshUI();
+  }
+
+  board.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    ev.preventDefault();
+    if (gameOver) return;
+    const p = toBoardPoint(ev);
+    const edge = nearestEdge(p.x, p.y);
+    if (!edge || edge.owner !== 0) return;
+    placeEdge(edge);
+  });
+
+  board.addEventListener('pointermove', (ev) => {
+    if (ev.pointerType !== 'mouse' || gameOver) {
+      hidePreview();
+      return;
+    }
+    const p = toBoardPoint(ev);
+    const edge = nearestEdge(p.x, p.y);
+    if (edge && edge.owner === 0) showPreview(edge);
+    else hidePreview();
+  });
+
+  board.addEventListener('pointerleave', hidePreview);
+
+  restartBtn.addEventListener('click', newGame);
+  againBtn.addEventListener('click', newGame);
+
+  newGame();
+})();
+</script>
+</body>
+</html>
