@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#080d17">
 <meta name="color-scheme" content="dark">
-<title>Точки и квадраты — 7×7</title>
+<title>Dots and Squares — 6×6</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  html { height: 100%; }
+  html { height: 100%; scrollbar-gutter: stable; }
 
   body {
     min-height: 100vh;
@@ -77,6 +77,10 @@
     gap: clamp(8px, 1.7dvh, 16px);
   }
 
+  .app.analysis-mode {
+    justify-content: flex-start;
+  }
+
   .top {
     width: 100%;
     display: flex;
@@ -84,6 +88,7 @@
     justify-content: space-between;
     gap: 12px;
   }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
   .brand-title { font-size: 16px; font-weight: 800; letter-spacing: .2px; }
   .brand-sub { font-size: 12px; color: #8494b3; margin-top: 2px; font-weight: 500; }
 
@@ -183,6 +188,7 @@
     pointer-events: none;
   }
   .sq-group.show { opacity: 1; transform: scale(1); }
+  .sq-group.ana-sq { transition: none; }
   .sq-cross {
     fill: none;
     stroke: #fff;
@@ -296,11 +302,666 @@
     50% { transform: scale(.6); opacity: .5; }
   }
 
+  .view {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(8px, 1.7vh, 16px);
+    gap: clamp(8px, 1.7dvh, 16px);
+  }
+  .hidden { display: none !important; }
+
+  .brand-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #c9d6ee;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .09);
+    transition: background .15s, transform .1s;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, .1); }
+
+  .menu-view {
+    justify-content: center;
+    gap: clamp(18px, 3dvh, 30px);
+    padding-top: 3dvh;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .hero-mark {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 4px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    color: #fff;
+    background: linear-gradient(135deg, #ff5d73, #8b5cf6 55%, #38b6ff);
+    box-shadow: 0 18px 40px -16px rgba(139, 92, 246, .7);
+  }
+  .hero-title {
+    font-size: clamp(26px, 8vw, 34px);
+    font-weight: 800;
+    letter-spacing: -.5px;
+  }
+  .hero-sub { font-size: 13px; color: #8494b3; font-weight: 500; }
+  .size-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .size-btn {
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #93a4c2;
+    white-space: nowrap;
+  }
+  .size-btn:hover { color: #eef3fd; }
+  .size-btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, #ff5d73, #8b5cf6);
+    box-shadow: 0 8px 18px -10px rgba(139, 92, 246, .8);
+  }
+  .menu-actions {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .menu-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    text-align: left;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 16px 36px -24px rgba(0, 0, 0, .9);
+    transition: background .15s, border-color .15s, transform .1s;
+  }
+  .menu-btn:hover { background: rgba(255, 255, 255, .075); border-color: rgba(255, 255, 255, .14); }
+  .menu-btn:active { transform: scale(.98); }
+  .menu-icon {
+    width: 46px;
+    height: 46px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+  }
+  .menu-btn-pvp .menu-icon {
+    color: #ff93a2;
+    background: rgba(255, 93, 115, .14);
+    border: 1px solid rgba(255, 93, 115, .3);
+  }
+  .menu-btn-analysis .menu-icon {
+    color: #7cd6ff;
+    background: rgba(56, 182, 255, .14);
+    border: 1px solid rgba(56, 182, 255, .3);
+  }
+  .menu-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .menu-label { font-size: 15px; font-weight: 800; color: #eef3fd; }
+  .menu-desc { font-size: 12px; color: #8494b3; }
+
+  .menu-bots {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px 10px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .035);
+    border: 1px solid rgba(255, 255, 255, .07);
+  }
+  .menu-bots-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 3px;
+  }
+  .menu-bots-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .45px;
+    text-transform: uppercase;
+    color: #b9c7e3;
+  }
+  .menu-bots-sub { font-size: 11px; color: #7f90af; }
+  .bot-pick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .bot-btn {
+    --b: 148, 163, 184;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: 7px 9px;
+    border-radius: 11px;
+    text-align: left;
+    background: rgba(var(--b), .09);
+    border: 1px solid rgba(var(--b), .25);
+    transition: background .15s, border-color .15s, transform .1s;
+  }
+  .bot-btn:hover {
+    background: rgba(var(--b), .16);
+    border-color: rgba(var(--b), .46);
+  }
+  .bot-btn:active { transform: scale(.97); }
+  .bot-name { font-size: 13px; font-weight: 800; color: rgb(var(--b)); }
+  .bot-desc { font-size: 10.5px; font-weight: 600; color: #93a4c2; white-space: nowrap; }
+  .bot-easy { --b: 74, 222, 128; }
+  .bot-medium { --b: 250, 204, 21; }
+  .bot-hard { --b: 248, 113, 113; }
+
+  .bottom {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .q-brilliant { --q: 192, 132, 252; }
+  .q-only { --q: 251, 191, 36; }
+  .q-tricky { --q: 167, 139, 250; }
+  .q-best { --q: 52, 211, 153; }
+  .q-equal { --q: 96, 165, 250; }
+  .q-excellent { --q: 74, 222, 128; }
+  .q-good { --q: 163, 230, 53; }
+  .q-inaccuracy { --q: 250, 204, 21; }
+  .q-mistake { --q: 251, 146, 60; }
+  .q-blunder { --q: 248, 113, 113; }
+  .q-pending { --q: 100, 116, 139; }
+
+  .result-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .result-actions .btn-primary { margin-top: 0; }
+
+  .ana-bar {
+    width: 100%;
+    max-width: 620px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ana-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #eef3fd;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ana-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+  .btn-ghost:disabled { opacity: .4; cursor: default; }
+  .ana-msg {
+    width: 100%;
+    max-width: 620px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  .ana-msg.error {
+    color: #fecaca;
+    background: rgba(248, 113, 113, .11);
+    border: 1px solid rgba(248, 113, 113, .32);
+  }
+  .ana-msg.info {
+    color: #bbf7d0;
+    background: rgba(74, 222, 128, .1);
+    border: 1px solid rgba(74, 222, 128, .28);
+  }
+  .ana-board-wrap {
+    position: relative;
+    width: min(86vw, 44vh, 440px);
+    width: min(86vw, 44dvh, 440px);
+    aspect-ratio: 1 / 1;
+    flex: none;
+    border-radius: 4.7%;
+    background: #121a2c;
+    box-shadow: 0 26px 60px -24px rgba(0, 0, 0, .85), 0 0 0 1px rgba(255, 255, 255, .05);
+  }
+  #anaBoard { display: block; width: 100%; height: 100%; border-radius: 4.7%; touch-action: none; cursor: pointer; }
+  .last-edge { stroke-width: 10.5; filter: drop-shadow(0 0 5px rgba(255, 255, 255, .55)); }
+  .better-edge {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 13 11;
+    pointer-events: none;
+  }
+  .better-edge.unique {
+    stroke: #4ade80;
+    filter: drop-shadow(0 0 6px rgba(74, 222, 128, .6));
+  }
+  .better-edge.multi { stroke: #94a3b8; opacity: .9; }
+  .better-label {
+    font-size: 21px;
+    font-weight: 800;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: #0b1220;
+    stroke-width: 5px;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .better-label.unique { fill: #86efac; }
+  .better-label.multi { fill: #cbd5e1; }
+
+  .ana-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 460px;
+  }
+  .nav-btn {
+    width: 38px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .09);
+    color: #c9d6ee;
+    font-size: 17px;
+    font-weight: 700;
+    transition: background .15s, transform .1s;
+  }
+  .nav-btn:not(:disabled):hover { background: rgba(255, 255, 255, .11); }
+  .nav-btn:disabled { opacity: .32; cursor: default; }
+  .ana-counter {
+    min-width: 124px;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #c9d6ee;
+    font-variant-numeric: tabular-nums;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+
+  .ana-var {
+    width: 100%;
+    max-width: 620px;
+    padding: 9px 11px;
+    border-radius: 14px;
+    background: rgba(139, 92, 246, .07);
+    border: 1px solid rgba(139, 92, 246, .24);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .ana-var-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ana-var-title { flex: 1 1 160px; font-size: 12px; font-weight: 700; color: #c9d6ee; line-height: 1.35; }
+  .ana-var-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .ana-var-line, .ana-var-lines {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ana-var-line:empty, .ana-var-lines:empty { display: none; }
+  .var-token {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 9px;
+    color: var(--c-light);
+    background: var(--c-soft);
+    border: 1px solid transparent;
+  }
+  .var-token.current { border-color: var(--c-border); }
+  .var-lines-label { font-size: 11px; font-weight: 700; color: #93a4c2; }
+  .var-line-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--c-light);
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .1);
+    transition: background .15s;
+  }
+  .var-saved-wrap { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+  .var-saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 138px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .var-saved-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .16);
+    border: 1px solid rgba(255, 255, 255, .06);
+  }
+  .var-saved-line.on-path { border-color: rgba(139, 92, 246, .34); }
+  .var-anchor {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #93a4c2;
+    margin-right: 2px;
+    white-space: nowrap;
+  }
+  .var-line-move {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--c-light);
+    background: var(--c-soft);
+    border: 1px solid transparent;
+  }
+  .var-line-move:hover { border-color: var(--c-border); }
+  .var-line-move.current { border-color: var(--c-border); }
+  .var-line-btn:hover { background: rgba(255, 255, 255, .1); }
+  .var-q { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 900; color: rgb(var(--q)); }
+
+  .ana-detail {
+    width: 100%;
+    max-width: 620px;
+    min-height: 54px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .035);
+    border: 1px solid rgba(255, 255, 255, .06);
+    font-size: 12.5px;
+    color: #c9d6ee;
+  }
+  .ana-detail-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .ana-move-token {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    color: var(--c-light);
+  }
+  .ana-gain {
+    font-size: 11px;
+    font-weight: 700;
+    color: #86efac;
+    background: rgba(74, 222, 128, .12);
+    border: 1px solid rgba(74, 222, 128, .25);
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .ana-loss {
+    font-size: 11px;
+    font-weight: 700;
+    color: #a9b8d4;
+    background: rgba(255, 255, 255, .08);
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .ana-depth {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7f90af;
+    background: rgba(255, 255, 255, .045);
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .ana-detail-note { margin-top: 7px; font-size: 12px; line-height: 1.35; color: #93a4c2; }
+  .ana-detail-note.unique { color: #86efac; }
+  .ana-detail-note.multi { color: #a8b4c8; }
+  .ana-detail-note.only { color: #fbbf24; }
+  .ana-var-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: #c4b5fd;
+    background: rgba(139, 92, 246, .14);
+    border: 1px solid rgba(139, 92, 246, .3);
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .ana-suggest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  .ana-suggest-label { font-size: 11px; font-weight: 700; }
+  .ana-suggest-label.unique { color: #86efac; }
+  .ana-suggest-label.multi { color: #a8b4c8; }
+  .ana-suggest-label.equal { color: #93c5fd; }
+  .suggest-btn {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #86efac;
+    background: rgba(74, 222, 128, .1);
+    border: 1px solid rgba(74, 222, 128, .35);
+    transition: background .15s;
+  }
+  .suggest-btn.multi {
+    color: #cbd5e1;
+    background: rgba(148, 163, 184, .12);
+    border-color: rgba(148, 163, 184, .3);
+  }
+  .suggest-btn.equal {
+    color: #93c5fd;
+    background: rgba(59, 130, 246, .12);
+    border-color: rgba(59, 130, 246, .35);
+  }
+  .suggest-btn:hover { background: rgba(74, 222, 128, .18); }
+  .suggest-btn.multi:hover { background: rgba(148, 163, 184, .2); }
+  .suggest-btn.equal:hover { background: rgba(59, 130, 246, .22); }
+  .ana-suggest-more { font-size: 11px; font-weight: 700; color: #93a4c2; }
+  .ana-detail-empty { color: #7f90af; font-size: 12px; text-align: center; line-height: 1.4; padding: 4px 0; }
+  .ana-progress { width: 100%; max-width: 620px; font-size: 11.5px; color: #8494b3; text-align: center; min-height: 14px; }
+  .ana-progress:empty { display: none; }
+
+  .ana-summary { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; max-width: 620px; }
+  .sum-player {
+    flex: 1 1 150px;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .035);
+    border: 1px solid rgba(255, 255, 255, .06);
+  }
+  .sum-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c9d6ee;
+    margin-bottom: 5px;
+  }
+  .sum-name .dot { width: 8px; height: 8px; box-shadow: 0 0 8px var(--c); }
+  .sum-items { display: flex; flex-wrap: wrap; gap: 5px; }
+  .sum-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    color: rgb(var(--q));
+    background: rgba(var(--q), .12);
+    border: 1px solid rgba(var(--q), .28);
+  }
+  .ana-list {
+    width: 100%;
+    max-width: 620px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 4px 6px;
+    overflow-y: auto;
+    max-height: min(36vh, 320px);
+    max-height: min(36dvh, 320px);
+    overscroll-behavior: contain;
+    padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .18) transparent;
+  }
+  .ana-list::-webkit-scrollbar { width: 6px; }
+  .ana-list::-webkit-scrollbar-track { background: transparent; }
+  .ana-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .16);
+    border-radius: 999px;
+  }
+  .ana-empty {
+    grid-column: 1 / -1;
+    padding: 14px 12px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #7f90af;
+    background: rgba(255, 255, 255, .025);
+    border: 1px dashed rgba(255, 255, 255, .08);
+  }
+  .rev-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 5px 7px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .025);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .rev-row:hover { background: rgba(255, 255, 255, .07); }
+  .rev-row.active {
+    background: rgba(139, 92, 246, .2);
+    border-color: rgba(139, 92, 246, .62);
+  }
+  .rev-num {
+    width: 20px;
+    flex: none;
+    text-align: right;
+    font-size: 11px;
+    color: #7f90af;
+    font-variant-numeric: tabular-nums;
+  }
+  .rev-num:empty { visibility: hidden; }
+  .rev-move {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    color: var(--c-light);
+  }
+  .rev-move .move-prefix { display: none; }
+  .q-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: rgb(var(--q));
+    background: rgba(var(--q), .12);
+    border: 1px solid rgba(var(--q), .3);
+    white-space: nowrap;
+  }
+  .q-badge .q-sym { font-weight: 900; }
+  .rev-row .q-badge {
+    margin-left: auto;
+    gap: 0;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+  .rev-row .q-badge .q-label { display: none; }
+  .rev-note {
+    display: none;
+    margin-left: auto;
+    font-size: 11px;
+    color: #8494b3;
+    text-align: right;
+    line-height: 1.3;
+  }
+  .rev-note:empty { display: none; }
+
   @media (max-width: 370px) {
+    .top { gap: 8px; }
+    .brand-title { font-size: 14px; }
+    .btn-ghost { padding: 8px 10px; font-size: 12px; }
+    .btn-sm { padding: 6px 8px; font-size: 11px; }
     .score { padding: 9px 10px; gap: 6px; }
     .score-name { font-size: 12px; }
     .score-pts { font-size: 25px; }
     .score-info { gap: 6px; }
+    .menu-btn { padding: 12px 13px; gap: 10px; }
+    .menu-icon { width: 42px; height: 42px; }
   }
 
   @media (max-height: 560px) {
@@ -321,56 +982,177 @@
       width: min(94vw, 54vh, 520px);
       width: min(94vw, 54dvh, 520px);
     }
+    .ana-board-wrap {
+      width: min(80vw, 40vh, 360px);
+      width: min(80vw, 40dvh, 360px);
+    }
   }
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="top">
-    <div class="brand">
-      <div class="brand-title">Точки и квадраты</div>
-      <div class="brand-sub">7 × 7 · один телефон</div>
+  <header class="top" id="topBar">
+    <div class="brand-wrap">
+      <button class="icon-btn" id="menuBtn" type="button" title="Main menu" aria-label="Main menu">←</button>
+      <div class="brand">
+        <div class="brand-title">Dots and Squares</div>
+        <div class="brand-sub">7 × 7 · pass &amp; play</div>
+      </div>
     </div>
-    <button class="btn-ghost" id="restart" type="button">Заново</button>
+    <div class="top-actions">
+      <button class="btn-ghost" id="restart" type="button">New game</button>
+    </div>
   </header>
 
-  <section class="scores">
-    <div class="score p1 active" id="card1">
-      <div class="score-info">
-        <span class="dot"></span>
-        <span class="score-name">Игрок 1</span>
+  <section class="view menu-view" id="menuView">
+    <div class="hero">
+      <div class="hero-mark" id="heroMark">6×6</div>
+      <h1 class="hero-title">Dots and Squares</h1>
+      <p class="hero-sub">Pass &amp; play or review a game</p>
+      <div class="size-pick" id="menuSizePick" role="group" aria-label="Board size">
+        <button class="size-btn active" type="button" data-dots="6">6×6 dots</button>
+        <button class="size-btn" type="button" data-dots="7">7×7 dots</button>
       </div>
-      <div class="score-pts" id="score1">0</div>
     </div>
-    <div class="score p2" id="card2">
-      <div class="score-info">
-        <span class="dot"></span>
-        <span class="score-name">Игрок 2</span>
+    <div class="menu-actions">
+      <button class="menu-btn menu-btn-pvp" id="menuPvp" type="button">
+        <span class="menu-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/>
+            <circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
+            <path d="M8 8l8 8M16 8l-8 8"/>
+          </svg>
+        </span>
+        <span class="menu-text">
+          <span class="menu-label">Player vs Player</span>
+          <span class="menu-desc">Play on one phone</span>
+        </span>
+      </button>
+      <button class="menu-btn menu-btn-analysis" id="menuAnalysis" type="button">
+        <span class="menu-icon">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h10M4 18h13"/>
+            <circle cx="18" cy="12" r="2"/><circle cx="19" cy="18" r="1.6"/>
+          </svg>
+        </span>
+        <span class="menu-text">
+          <span class="menu-label">Analysis</span>
+          <span class="menu-desc">Review a game or import .txt</span>
+        </span>
+      </button>
+      <div class="menu-bots" id="menuBots">
+        <div class="menu-bots-head">
+          <span class="menu-bots-title">Play vs Bot</span>
+          <span class="menu-bots-sub">You move first</span>
+        </div>
+        <div class="bot-pick" id="menuBotPick" role="group" aria-label="Bot difficulty">
+          <button class="bot-btn bot-easy" type="button" data-bot="easy">
+            <span class="bot-name">Easy</span>
+            <span class="bot-desc">Casual</span>
+          </button>
+          <button class="bot-btn bot-medium" type="button" data-bot="medium">
+            <span class="bot-name">Medium</span>
+            <span class="bot-desc">Balanced</span>
+          </button>
+          <button class="bot-btn bot-hard" type="button" data-bot="hard">
+            <span class="bot-name">Hard</span>
+            <span class="bot-desc">Strong</span>
+          </button>
+        </div>
       </div>
-      <div class="score-pts" id="score2">0</div>
     </div>
   </section>
 
-  <main class="board-wrap">
-    <svg id="board" viewBox="0 0 680 680" role="img" aria-label="Игровое поле: 7 на 7 точек"></svg>
-    <div class="overlay" id="overlay" aria-hidden="true">
-      <div class="result">
-        <div class="result-kicker">Игра окончена</div>
-        <div class="result-title" id="resultTitle"></div>
-        <div class="result-score">
-          <span class="rs p1"><span class="dot"></span><b id="rs1">0</b></span>
-          <span class="rs-sep">:</span>
-          <span class="rs p2"><b id="rs2">0</b><span class="dot"></span></span>
+  <section class="view hidden" id="pvpView">
+    <div class="scores">
+      <div class="score p1 active" id="card1">
+        <div class="score-info">
+          <span class="dot"></span>
+          <span class="score-name" id="scoreName1">Player 1</span>
         </div>
-        <button class="btn-primary" id="again" type="button">Играть снова</button>
+        <div class="score-pts" id="score1">0</div>
+      </div>
+      <div class="score p2" id="card2">
+        <div class="score-info">
+          <span class="dot"></span>
+          <span class="score-name" id="scoreName2">Player 2</span>
+        </div>
+        <div class="score-pts" id="score2">0</div>
       </div>
     </div>
-  </main>
 
-  <footer class="status" aria-live="polite">
-    <span class="status-dot p1" id="statusDot"></span>
-    <span id="statusText">Ходит Игрок 1</span>
-  </footer>
+    <main class="board-wrap">
+      <svg id="board" viewBox="0 0 580 580" role="img" aria-label="Game board: 6 by 6 dots"></svg>
+      <div class="overlay" id="overlay" aria-hidden="true">
+        <div class="result">
+          <div class="result-kicker">Game over</div>
+          <div class="result-title" id="resultTitle"></div>
+          <div class="result-score">
+            <span class="rs p1"><span class="dot"></span><b id="rs1">0</b></span>
+            <span class="rs-sep">:</span>
+            <span class="rs p2"><b id="rs2">0</b><span class="dot"></span></span>
+          </div>
+          <div class="result-actions">
+            <button class="btn-ghost" id="analyzeBtn" type="button">Analyze</button>
+            <button class="btn-ghost" id="downloadBtn" type="button">Download .txt</button>
+            <button class="btn-primary" id="again" type="button">Play again</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom" aria-live="polite">
+      <div class="status">
+        <span class="status-dot p1" id="statusDot"></span>
+        <span id="statusText">Player 1's turn</span>
+      </div>
+    </footer>
+  </section>
+
+  <section class="view hidden" id="analysisView">
+    <div class="ana-bar">
+      <div class="ana-title" id="anaTitle">Analysis</div>
+      <div class="ana-actions">
+        <button class="btn-ghost btn-sm" id="anaSizeBtn" type="button" title="Switch board size">6×6</button>
+        <button class="btn-ghost btn-sm" id="anaImportBtn" type="button">Import .txt</button>
+        <input type="file" id="anaFile" accept=".txt,text/plain" hidden>
+        <button class="btn-ghost btn-sm" id="anaDownloadBtn" type="button" disabled>Download .txt</button>
+      </div>
+    </div>
+    <div class="ana-msg hidden" id="anaMsg"></div>
+
+    <div class="ana-board-wrap">
+      <svg id="anaBoard" viewBox="0 0 580 580" role="img" aria-label="Analysis board"></svg>
+    </div>
+
+    <div class="ana-nav">
+      <button class="nav-btn" id="anaFirst" type="button" title="Start" aria-label="Start">«</button>
+      <button class="nav-btn" id="anaPrev" type="button" title="Previous move" aria-label="Previous move">‹</button>
+      <div class="ana-counter" id="anaCounter">No game</div>
+      <button class="nav-btn" id="anaNext" type="button" title="Next move" aria-label="Next move">›</button>
+      <button class="nav-btn" id="anaLast" type="button" title="Last move" aria-label="Last move">»</button>
+    </div>
+
+    <div class="ana-var" id="anaVar">
+      <div class="ana-var-head">
+        <span class="ana-var-title" id="anaVarTitle">Tap an empty edge to test a move</span>
+        <div class="ana-var-actions">
+          <button class="btn-ghost btn-sm hidden" id="anaVarUndo" type="button">Undo</button>
+          <button class="btn-ghost btn-sm hidden" id="anaMainLine" type="button">Main line</button>
+        </div>
+      </div>
+      <div class="ana-var-line" id="anaVarLine"></div>
+      <div class="ana-var-lines" id="anaVarLines"></div>
+    </div>
+
+    <div class="ana-detail" id="anaDetail">
+      <div class="ana-detail-empty">No game loaded.</div>
+    </div>
+
+    <div class="ana-progress" id="anaProgress"></div>
+    <div class="ana-summary hidden" id="anaSummary"></div>
+    <div class="ana-list" id="anaList"></div>
+  </section>
 </div>
 
 <script>
@@ -378,20 +1160,25 @@
   'use strict';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const DOTS = 7;
-  const CELLS = DOTS - 1;
   const PAD = 40;
   const STEP = 100;
-  const SIZE = PAD * 2 + STEP * CELLS;
   const DOT_R = 6.5;
   const MAX_DIST = 46;
-  const TOTAL_EDGES = 2 * CELLS * DOTS;
+  let DOTS = 6;
+  let CELLS = 5;
+  let SIZE = PAD * 2 + STEP * CELLS;
+  let H_EDGES = DOTS * CELLS;
+  let TOTAL_EDGES = 2 * H_EDGES;
+  let TOTAL_SQUARES = CELLS * CELLS;
+  const EDGE_SQS = [];
+  const SQ_EDGES = [];
 
   const COLORS = {
     1: { main: '#ff5d73', grad: 'url(#grad1)' },
     2: { main: '#38b6ff', grad: 'url(#grad2)' }
   };
 
+  const appEl = document.querySelector('.app');
   const board = document.getElementById('board');
   const overlay = document.getElementById('overlay');
   const score1El = document.getElementById('score1');
@@ -405,6 +1192,42 @@
   const rs2 = document.getElementById('rs2');
   const restartBtn = document.getElementById('restart');
   const againBtn = document.getElementById('again');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const topBar = document.getElementById('topBar');
+  const menuBtn = document.getElementById('menuBtn');
+  const menuView = document.getElementById('menuView');
+  const menuPvp = document.getElementById('menuPvp');
+  const menuAnalysis = document.getElementById('menuAnalysis');
+  const menuSizeBtns = document.querySelectorAll('#menuSizePick .size-btn');
+  const menuBotBtns = document.querySelectorAll('#menuBotPick .bot-btn');
+  const scoreName1 = document.getElementById('scoreName1');
+  const scoreName2 = document.getElementById('scoreName2');
+  const heroMark = document.getElementById('heroMark');
+  const brandSub = document.querySelector('.brand-sub');
+  const pvpView = document.getElementById('pvpView');
+  const analysisView = document.getElementById('analysisView');
+  const anaTitle = document.getElementById('anaTitle');
+  const anaSizeBtn = document.getElementById('anaSizeBtn');
+  const anaImportBtn = document.getElementById('anaImportBtn');
+  const anaFile = document.getElementById('anaFile');
+  const anaDownloadBtn = document.getElementById('anaDownloadBtn');
+  const anaMsg = document.getElementById('anaMsg');
+  const anaBoard = document.getElementById('anaBoard');
+  const anaCounter = document.getElementById('anaCounter');
+  const anaFirstBtn = document.getElementById('anaFirst');
+  const anaPrevBtn = document.getElementById('anaPrev');
+  const anaNextBtn = document.getElementById('anaNext');
+  const anaLastBtn = document.getElementById('anaLast');
+  const anaVarTitle = document.getElementById('anaVarTitle');
+  const anaVarUndoBtn = document.getElementById('anaVarUndo');
+  const anaMainBtn = document.getElementById('anaMainLine');
+  const anaVarLine = document.getElementById('anaVarLine');
+  const anaVarLines = document.getElementById('anaVarLines');
+  const anaDetail = document.getElementById('anaDetail');
+  const anaProgress = document.getElementById('anaProgress');
+  const anaSummary = document.getElementById('anaSummary');
+  const anaList = document.getElementById('anaList');
 
   let squares = [];
   let hEdges = [];
@@ -418,12 +1241,94 @@
   let placedEdges = 0;
   let lastGain = 0;
   let gameOver = false;
+  let history = [];
+
+  const BOT_NAMES = { easy: 'Easy Bot', medium: 'Medium Bot', hard: 'Hard Bot' };
+  const BOT_DELAYS = { easy: 340, medium: 420, hard: 500 };
+  let botLevel = '';
+  let botTimer = 0;
+  let botGeneration = 0;
+
+  let mode = 'menu';
+  let anaMoves = [];
+  let anaRatings = [];
+  let anaIndex = 0;
+  let anaLabel = '';
+  let anaQueue = [];
+  let anaRunning = false;
+  let anaGeneration = 0;
+  let anaTrees = new Map();
+  let anaVarNode = null;
+  let anaVarRatingNode = null;
+  let anaVarRatingTimer = 0;
+  let anaVarEpoch = 0;
+  let anaShownState = null;
+  let anaShownTurn = 1;
+  let anaPreviewEl = null;
+  let anaPreviewEdge = -1;
 
   const svgEl = (tag, attrs) => {
     const el = document.createElementNS(SVG_NS, tag);
     if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
     return el;
   };
+
+  function configureBoardGeometry(dots) {
+    DOTS = dots;
+    CELLS = DOTS - 1;
+    SIZE = PAD * 2 + STEP * CELLS;
+    H_EDGES = DOTS * CELLS;
+    TOTAL_EDGES = 2 * H_EDGES;
+    TOTAL_SQUARES = CELLS * CELLS;
+    configureEngineGeometry();
+    initZobrist();
+    loonyCache.clear();
+    transTable.clear();
+    quiesceTable.clear();
+    document.title = 'Dots and Squares — ' + DOTS + '×' + DOTS;
+    heroMark.textContent = DOTS + '×' + DOTS;
+    brandSub.textContent = DOTS + ' × ' + DOTS + ' · pass & play';
+    for (let i = 0; i < menuSizeBtns.length; i++) {
+      menuSizeBtns[i].classList.toggle('active', Number(menuSizeBtns[i].dataset.dots) === DOTS);
+    }
+    anaSizeBtn.textContent = DOTS + '×' + DOTS;
+    anaSizeBtn.title = 'Board: ' + DOTS + '×' + DOTS + ' dots — switch to ' + (DOTS === 7 ? '6×6' : '7×7') + ' dots';
+    board.setAttribute('viewBox', '0 0 ' + SIZE + ' ' + SIZE);
+    board.setAttribute('aria-label', 'Game board: ' + DOTS + ' by ' + DOTS + ' dots');
+    anaBoard.setAttribute('viewBox', '0 0 ' + SIZE + ' ' + SIZE);
+    anaBoard.setAttribute('aria-label', 'Analysis board: ' + DOTS + ' by ' + DOTS + ' dots');
+  }
+
+  function clearAnalysisState() {
+    anaGeneration++;
+    anaVarEpoch++;
+    if (anaVarRatingTimer) { clearTimeout(anaVarRatingTimer); anaVarRatingTimer = 0; }
+    anaVarRatingNode = null;
+    anaVarNode = null;
+    anaTrees = new Map();
+    anaQueue = [];
+    anaMoves = [];
+    anaRatings = [];
+    anaIndex = 0;
+    anaLabel = '';
+    anaShownState = null;
+    anaShownTurn = 1;
+    anaDownloadBtn.disabled = true;
+  }
+
+  function setBoardDots(dots) {
+    const next = dots === 6 ? 6 : 7;
+    if (next === DOTS) return;
+    configureBoardGeometry(next);
+    clearAnalysisState();
+    newGame();
+    renderAnalysis();
+    if (mode === 'analysis') {
+      showAnaMessage('Board size: ' + DOTS + '×' + DOTS + ' dots. Import a game or tap any empty edge.', false);
+    } else {
+      showAnaMessage('', false);
+    }
+  }
 
   function makeGradient(id, c1, c2) {
     const g = svgEl('linearGradient', { id, x1: '0', y1: '0', x2: '1', y2: '1' });
@@ -433,10 +1338,7 @@
   }
 
   function plural(n) {
-    const a = n % 10, b = n % 100;
-    if (a === 1 && b !== 11) return 'квадрат';
-    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'квадрата';
-    return 'квадратов';
+    return n === 1 ? 'square' : 'squares';
   }
 
   function vibrate(pattern) {
@@ -445,8 +1347,1630 @@
     } catch (e) {}
   }
 
+  /* ===================== Engine: evaluation & move analysis ===================== */
+
+  const INF = 1e9;
+  const ENG_EPS = 0.05;
+  const TT_LIMIT = 220000;
+  const transTable = new Map();
+  let Z1_LO = null, Z1_HI = null, Z2_LO = null, Z2_HI = null, ZT_LO = 0, ZT_HI = 0;
+  let ZB1_LO = null, ZB1_HI = null, ZB2_LO = null, ZB2_HI = null;
+  const quiesceTable = new Map();
+  const Q_LIMIT = 150000;
+
+  function initZobrist() {
+    let seed = 0x9e3779b9;
+    function rnd() {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return seed >>> 0;
+    }
+    Z1_LO = new Uint32Array(TOTAL_EDGES);
+    Z1_HI = new Uint32Array(TOTAL_EDGES);
+    Z2_LO = new Uint32Array(TOTAL_EDGES);
+    Z2_HI = new Uint32Array(TOTAL_EDGES);
+    ZB1_LO = new Uint32Array(TOTAL_SQUARES);
+    ZB1_HI = new Uint32Array(TOTAL_SQUARES);
+    ZB2_LO = new Uint32Array(TOTAL_SQUARES);
+    ZB2_HI = new Uint32Array(TOTAL_SQUARES);
+    for (let e = 0; e < TOTAL_EDGES; e++) {
+      Z1_LO[e] = rnd();
+      Z1_HI[e] = rnd();
+      Z2_LO[e] = rnd();
+      Z2_HI[e] = rnd();
+    }
+    for (let sq = 0; sq < TOTAL_SQUARES; sq++) {
+      ZB1_LO[sq] = rnd();
+      ZB1_HI[sq] = rnd();
+      ZB2_LO[sq] = rnd();
+      ZB2_HI[sq] = rnd();
+    }
+    ZT_LO = rnd();
+    ZT_HI = rnd();
+  }
+
+  function ttKey(st, turn) {
+    const lo = (st.zLo ^ (turn === 2 ? ZT_LO : 0)) & 0x3ffffff;
+    const hi = (st.zHi ^ (turn === 2 ? ZT_HI : 0)) & 0x3ffffff;
+    return lo * 67108864 + hi;
+  }
+
+  function ttStore(key, depth, value, flag, move) {
+    if (transTable.size >= TT_LIMIT) transTable.clear();
+    transTable.set(key, { depth: depth, value: value, flag: flag, move: move });
+  }
+
+  function configureEngineGeometry() {
+    EDGE_SQS.length = TOTAL_EDGES;
+    SQ_EDGES.length = TOTAL_SQUARES;
+    for (let y = 0; y < DOTS; y++) {
+      for (let x = 0; x < CELLS; x++) {
+        const e = y * CELLS + x;
+        const arr = [];
+        if (y > 0) arr.push((y - 1) * CELLS + x);
+        if (y < CELLS) arr.push(y * CELLS + x);
+        EDGE_SQS[e] = arr;
+      }
+    }
+    for (let y = 0; y < CELLS; y++) {
+      for (let x = 0; x < DOTS; x++) {
+        const e = H_EDGES + y * DOTS + x;
+        const arr = [];
+        if (x > 0) arr.push(y * CELLS + (x - 1));
+        if (x < CELLS) arr.push(y * CELLS + x);
+        EDGE_SQS[e] = arr;
+      }
+    }
+    for (let y = 0; y < CELLS; y++) {
+      for (let x = 0; x < CELLS; x++) {
+        const s = y * CELLS + x;
+        SQ_EDGES[s] = [
+          y * CELLS + x,
+          (y + 1) * CELLS + x,
+          H_EDGES + y * DOTS + x,
+          H_EDGES + y * DOTS + x + 1
+        ];
+      }
+    }
+  }
+
+  function createEngineState() {
+    return {
+      edge: new Int8Array(TOTAL_EDGES),
+      sq: new Int8Array(TOTAL_SQUARES),
+      free: new Int8Array(TOTAL_SQUARES).fill(4),
+      remainingEdges: TOTAL_EDGES,
+      unclaimed: TOTAL_SQUARES,
+      zLo: 0,
+      zHi: 0
+    };
+  }
+
+  function cloneEngineState(st) {
+    return {
+      edge: st.edge.slice(),
+      sq: st.sq.slice(),
+      free: st.free.slice(),
+      remainingEdges: st.remainingEdges,
+      unclaimed: st.unclaimed,
+      zLo: st.zLo,
+      zHi: st.zHi
+    };
+  }
+
+  function applyEngineMove(st, e, player) {
+    st.edge[e] = player;
+    st.zLo = (st.zLo ^ (player === 1 ? Z1_LO[e] : Z2_LO[e])) >>> 0;
+    st.zHi = (st.zHi ^ (player === 1 ? Z1_HI[e] : Z2_HI[e])) >>> 0;
+    st.remainingEdges--;
+    let caps = 0;
+    const a = EDGE_SQS[e];
+    for (let k = 0; k < a.length; k++) {
+      const s = a[k];
+      st.free[s]--;
+      if (st.free[s] === 0) {
+        st.sq[s] = player;
+        st.zLo = (st.zLo ^ (player === 1 ? ZB1_LO[s] : ZB2_LO[s])) >>> 0;
+        st.zHi = (st.zHi ^ (player === 1 ? ZB1_HI[s] : ZB2_HI[s])) >>> 0;
+        st.unclaimed--;
+        caps++;
+      }
+    }
+    return caps;
+  }
+
+  function undoEngineMove(st, e) {
+    const player = st.edge[e];
+    const a = EDGE_SQS[e];
+    for (let k = 0; k < a.length; k++) {
+      const s = a[k];
+      if (st.free[s] === 0) {
+        const owner = st.sq[s];
+        st.zLo = (st.zLo ^ (owner === 1 ? ZB1_LO[s] : ZB2_LO[s])) >>> 0;
+        st.zHi = (st.zHi ^ (owner === 1 ? ZB1_HI[s] : ZB2_HI[s])) >>> 0;
+        st.sq[s] = 0;
+        st.unclaimed++;
+      }
+      st.free[s]++;
+    }
+    st.edge[e] = 0;
+    st.zLo = (st.zLo ^ (player === 1 ? Z1_LO[e] : Z2_LO[e])) >>> 0;
+    st.zHi = (st.zHi ^ (player === 1 ? Z1_HI[e] : Z2_HI[e])) >>> 0;
+    st.remainingEdges++;
+  }
+
+  function edgeCaptures(st, e) {
+    let c = 0;
+    const a = EDGE_SQS[e];
+    for (let k = 0; k < a.length; k++) {
+      if (st.free[a[k]] === 1) c++;
+    }
+    return c;
+  }
+
+  function engineStateFromHistory(moves, count) {
+    const st = createEngineState();
+    for (let i = 0; i < count; i++) {
+      applyEngineMove(st, moves[i].edgeId, moves[i].player);
+    }
+    return st;
+  }
+
+  function closedComps(st) {
+    const comps = [];
+    const seen = new Uint8Array(TOTAL_SQUARES);
+    for (let s0 = 0; s0 < TOTAL_SQUARES; s0++) {
+      if (seen[s0] || st.sq[s0] !== 0 || st.free[s0] !== 2) continue;
+      const stack = [s0];
+      seen[s0] = 1;
+      let count = 0;
+      let boundaryFree = 0;
+      let valid = true;
+      while (stack.length) {
+        const s = stack.pop();
+        count++;
+        const es = SQ_EDGES[s];
+        for (let k = 0; k < 4; k++) {
+          const e = es[k];
+          if (st.edge[e] !== 0) continue;
+          const a = EDGE_SQS[e];
+          let nb = -1;
+          if (a.length === 2) nb = a[0] === s ? a[1] : a[0];
+          if (nb < 0) {
+            boundaryFree++;
+          } else if (st.sq[nb] === 0 && st.free[nb] === 2) {
+            if (!seen[nb]) { seen[nb] = 1; stack.push(nb); }
+          } else {
+            valid = false;
+          }
+        }
+      }
+      if (valid) comps.push({ loop: boundaryFree === 0, len: count });
+    }
+    return comps;
+  }
+
+  const loonyCache = new Map();
+
+  function loonyValue(chains, loops) {
+    const cs = chains.length > 1 ? chains.slice().sort((a, b) => a - b) : chains;
+    const ls = loops.length > 1 ? loops.slice().sort((a, b) => a - b) : loops;
+    const key = cs.join(',') + '|' + ls.join(',');
+    const cached = loonyCache.get(key);
+    if (cached !== undefined) return cached;
+    if (!cs.length && !ls.length) return 0;
+
+    let best = -INF;
+    for (let i = 0; i < cs.length; i++) {
+      if (i > 0 && cs[i] === cs[i - 1]) continue;
+      const len = cs[i];
+      const rest = cs.slice();
+      rest.splice(i, 1);
+      const v = loonyValue(rest, ls);
+      let val = -len - v;
+      if (len >= 3) {
+        const dbl = 4 - len + v;
+        if (dbl < val) val = dbl;
+      }
+      if (val > best) best = val;
+    }
+    for (let i = 0; i < ls.length; i++) {
+      if (i > 0 && ls[i] === ls[i - 1]) continue;
+      const len = ls[i];
+      const rest = ls.slice();
+      rest.splice(i, 1);
+      const v = loonyValue(cs, rest);
+      const val = -len - v;
+      if (val > best) best = val;
+    }
+    if (loonyCache.size > 20000) loonyCache.clear();
+    loonyCache.set(key, best);
+    return best;
+  }
+
+  function staticEval(st, turn) {
+    if (st.unclaimed === 0) return 0;
+
+    let allTwo = true;
+    for (let s = 0; s < TOTAL_SQUARES; s++) {
+      if (st.sq[s] === 0 && st.free[s] !== 2) { allTwo = false; break; }
+    }
+    const comps = closedComps(st);
+    let covered = 0;
+    const chains = [], loops = [];
+    for (let i = 0; i < comps.length; i++) {
+      covered += comps[i].len;
+      if (comps[i].loop) loops.push(comps[i].len);
+      else chains.push(comps[i].len);
+    }
+    if (allTwo && covered === st.unclaimed) {
+      return loonyValue(chains, loops);
+    }
+
+    let safe = 0;
+    for (let e = 0; e < TOTAL_EDGES; e++) {
+      if (st.edge[e] !== 0) continue;
+      let giving = false;
+      const a = EDGE_SQS[e];
+      for (let k = 0; k < a.length; k++) {
+        if (st.free[a[k]] === 2) { giving = true; break; }
+      }
+      if (!giving) safe++;
+    }
+
+    const closedBoxes = covered;
+    const openBoxes = st.unclaimed - closedBoxes;
+    const openerIsMe = (safe % 2 === 0);
+
+    let value = 0;
+    if (closedBoxes > 0) {
+      const cv = loonyValue(chains, loops);
+      value += openerIsMe ? cv : -cv;
+    }
+    if (openBoxes > 0) {
+      if (safe > 0) {
+        value += openerIsMe ? -0.5 : 0.5;
+      } else {
+        value -= Math.min(2, 0.5 + openBoxes * 0.125);
+      }
+    }
+    return value;
+  }
+
+  function orderedMoves(st, ttMove, ctx) {
+    const caps = [], safes = [], gives = [];
+    for (let e = 0; e < TOTAL_EDGES; e++) {
+      if (st.edge[e] !== 0) continue;
+      const a = EDGE_SQS[e];
+      let c = 0, g = 0;
+      for (let k = 0; k < a.length; k++) {
+        const f = st.free[a[k]];
+        if (f === 1) c++;
+        else if (f === 2) g++;
+      }
+      if (c > 0) caps.push([e, c]);
+      else if (g > 0) gives.push([e, g]);
+      else safes.push(e);
+    }
+    const out = [];
+    const hist = ctx && ctx.history ? ctx.history : null;
+    if (caps.length) {
+      caps.sort((x, y) => y[1] - x[1] || (hist ? hist[y[0]] - hist[x[0]] : 0));
+      for (let i = 0; i < caps.length; i++) out.push(caps[i][0]);
+    }
+    if (hist) safes.sort((a, b) => hist[b] - hist[a]);
+    for (let i = 0; i < safes.length; i++) out.push(safes[i]);
+    if (gives.length) {
+      gives.sort((x, y) => x[1] - y[1] || (hist ? hist[y[0]] - hist[x[0]] : 0));
+      for (let i = 0; i < gives.length; i++) out.push(gives[i][0]);
+    }
+    if (ttMove >= 0) {
+      const idx = out.indexOf(ttMove);
+      if (idx > 0) { out.splice(idx, 1); out.unshift(ttMove); }
+    }
+    return out;
+  }
+
+  function qStore(key, value, flag, move) {
+    if (quiesceTable.size >= Q_LIMIT) quiesceTable.clear();
+    quiesceTable.set(key, { value: value, flag: flag, move: move });
+  }
+
+  function quiesce(st, turn, alpha, beta, ctx) {
+    if (ctx.aborted) return 0;
+    if ((++ctx.nodes & 31) === 0 && performance.now() > ctx.deadline) {
+      ctx.aborted = true;
+      return 0;
+    }
+    const alphaOrig = alpha;
+    const betaOrig = beta;
+    const key = ttKey(st, turn);
+    const cached = quiesceTable.get(key);
+    if (cached) {
+      if (cached.flag === 0) return cached.value;
+      if (cached.flag === 1) {
+        if (cached.value > alpha) alpha = cached.value;
+      } else if (cached.flag === -1) {
+        if (cached.value < beta) beta = cached.value;
+      }
+      if (alpha >= beta) return cached.value;
+    }
+    let caps = null;
+    for (let e = 0; e < TOTAL_EDGES; e++) {
+      if (st.edge[e] !== 0) continue;
+      const c = edgeCaptures(st, e);
+      if (c > 0) {
+        if (!caps) caps = [];
+        caps.push([e, c]);
+      }
+    }
+    if (!caps) {
+      const val = staticEval(st, turn);
+      qStore(key, val, 0, -1);
+      return val;
+    }
+    caps.sort((x, y) => y[1] - x[1]);
+    let best = -INF;
+    let bestMove = -1;
+    for (let i = 0; i < caps.length; i++) {
+      const e = caps[i][0];
+      const gained = applyEngineMove(st, e, turn);
+      const val = gained + quiesce(st, turn, alpha - gained, beta - gained, ctx);
+      undoEngineMove(st, e);
+      if (ctx.aborted) return 0;
+      if (val > best) { best = val; bestMove = e; }
+      if (val > alpha) alpha = val;
+      if (alpha >= beta) break;
+    }
+    const flag = best <= alphaOrig ? -1 : (best >= betaOrig ? 1 : 0);
+    qStore(key, best, flag, bestMove);
+    return best;
+  }
+
+  function negamax(st, turn, depth, alpha, beta, ctx) {
+    if (ctx.aborted) return 0;
+    if ((++ctx.nodes & 31) === 0 && performance.now() > ctx.deadline) {
+      ctx.aborted = true;
+      return 0;
+    }
+    if (depth <= 0) return quiesce(st, turn, alpha, beta, ctx);
+    const alphaOrig = alpha;
+    const betaOrig = beta;
+    const key = ttKey(st, turn);
+    const entry = transTable.get(key);
+    let ttMove = -1;
+    if (entry) {
+      ttMove = entry.move;
+      if (entry.depth >= depth) {
+        if (entry.flag === 0) return entry.value;
+        if (entry.flag === 1) {
+          if (entry.value > alpha) alpha = entry.value;
+        } else if (entry.flag === -1) {
+          if (entry.value < beta) beta = entry.value;
+        }
+        if (alpha >= beta) return entry.value;
+      }
+    }
+    const moves = orderedMoves(st, ttMove, ctx);
+    if (!moves.length) return 0;
+    let best = -INF;
+    let bestMove = -1;
+    const opp = 3 - turn;
+    for (let i = 0; i < moves.length; i++) {
+      const e = moves[i];
+      const gained = applyEngineMove(st, e, turn);
+      let val;
+      if (gained > 0) {
+        val = gained + negamax(st, turn, depth - 1, alpha - gained, beta - gained, ctx);
+      } else {
+        val = -negamax(st, opp, depth - 1, -beta, -alpha, ctx);
+      }
+      undoEngineMove(st, e);
+      if (ctx.aborted) return 0;
+      if (val > best) { best = val; bestMove = e; }
+      if (val > alpha) alpha = val;
+      if (alpha >= beta) {
+        if (ctx.history) ctx.history[e] += depth * depth;
+        break;
+      }
+    }
+    if (ctx.aborted || best === -INF) return best;
+    const flag = best <= alphaOrig ? -1 : (best >= betaOrig ? 1 : 0);
+    ttStore(key, depth, best, flag, bestMove);
+    return best;
+  }
+
+  function rootValue(st, turn, e, depth, ctx, alpha, beta) {
+    if (alpha === undefined) alpha = -INF;
+    if (beta === undefined) beta = INF;
+    const gained = applyEngineMove(st, e, turn);
+    let val;
+    if (depth <= 0) {
+      if (gained > 0) val = gained + quiesce(st, turn, alpha - gained, beta - gained, ctx);
+      else val = -quiesce(st, 3 - turn, -beta, -alpha, ctx);
+    } else {
+      if (gained > 0) val = gained + negamax(st, turn, depth, alpha - gained, beta - gained, ctx);
+      else val = -negamax(st, 3 - turn, depth, -beta, -alpha, ctx);
+    }
+    undoEngineMove(st, e);
+    return val;
+  }
+
+  function greedyCaptureCount(st, turn) {
+    let total = 0;
+    for (;;) {
+      let bestE = -1, bestC = 0;
+      for (let e = 0; e < TOTAL_EDGES; e++) {
+        if (st.edge[e] !== 0) continue;
+        const c = edgeCaptures(st, e);
+        if (c > bestC) { bestC = c; bestE = e; }
+      }
+      if (bestE < 0) break;
+      total += applyEngineMove(st, bestE, turn);
+    }
+    return total;
+  }
+
+  const QUALITIES = {
+    brilliant: { symbol: '!!', label: 'Brilliant', cls: 'q-brilliant' },
+    only: { symbol: '!', label: 'Only move', cls: 'q-only' },
+    tricky: { symbol: '!?', label: 'Tricky', cls: 'q-tricky' },
+    best: { symbol: '★', label: 'Best', cls: 'q-best' },
+    equal: { symbol: '=', label: 'Equal', cls: 'q-equal' },
+    excellent: { symbol: '👍', label: 'Excellent', cls: 'q-excellent' },
+    good: { symbol: '✓', label: 'Good', cls: 'q-good' },
+    inaccuracy: { symbol: '?!', label: 'Inaccuracy', cls: 'q-inaccuracy' },
+    mistake: { symbol: '?', label: 'Mistake', cls: 'q-mistake' },
+    blunder: { symbol: '??', label: 'Blunder', cls: 'q-blunder' }
+  };
+  const QUALITY_ORDER = ['brilliant', 'only', 'tricky', 'best', 'equal', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
+  const ONLY_GAP = 1.5;
+
+  function analysisBudget(remaining) {
+    const exactLimit = DOTS === 6 ? 18 : 16;
+    if (remaining <= exactLimit) return 500;
+    return DOTS === 6 ? 180 : 110;
+  }
+
+  function analyzeState(st, turn, playedEdge, budgetMs) {
+    const legal = [];
+    for (let e = 0; e < TOTAL_EDGES; e++) if (st.edge[e] === 0) legal.push(e);
+    if (!legal.length || legal.indexOf(playedEdge) < 0) return null;
+
+    const start = performance.now();
+    const deadline = start + budgetMs;
+    const baseCtx = { deadline: deadline, aborted: false, nodes: 0 };
+
+    const shallow = new Map();
+    let values = new Map();
+
+    for (let i = 0; i < legal.length; i++) {
+      const e = legal[i];
+      const v = rootValue(st, turn, e, 0, baseCtx);
+      values.set(e, v);
+      shallow.set(e, v);
+      if (baseCtx.aborted) break;
+    }
+
+    if (baseCtx.aborted || values.size !== legal.length) {
+      values = new Map();
+      shallow.clear();
+      const fallbackCtx = { deadline: performance.now() + Math.max(160, Math.min(400, budgetMs * 2)), aborted: false, nodes: 0 };
+      for (let i = 0; i < legal.length; i++) {
+        const e = legal[i];
+        if (fallbackCtx.aborted) break;
+        const v = rootValue(st, turn, e, 0, fallbackCtx);
+        if (fallbackCtx.aborted) break;
+        values.set(e, v);
+        shallow.set(e, v);
+      }
+      for (let i = 0; i < legal.length; i++) {
+        const e = legal[i];
+        if (values.has(e) && shallow.has(e)) continue;
+        const gained = applyEngineMove(st, e, turn);
+        const v = gained > 0 ? gained + staticEval(st, turn) : -staticEval(st, 3 - turn);
+        undoEngineMove(st, e);
+        if (!values.has(e)) values.set(e, v);
+        if (!shallow.has(e)) shallow.set(e, v);
+      }
+    }
+
+    let bestDepth = 0;
+    let playedBound = false;
+    const ROOT_MARGIN = 5;
+    const exactLimit = DOTS === 6 ? 18 : 16;
+    const maxDepth = st.remainingEdges <= exactLimit
+      ? st.remainingEdges
+      : Math.min(st.remainingEdges, 18);
+    for (let d = 1; d <= maxDepth; d++) {
+      if (performance.now() > deadline) break;
+      const ctx = {
+        deadline: deadline,
+        aborted: false,
+        nodes: 0,
+        history: new Float64Array(TOTAL_EDGES)
+      };
+      const ordered = legal.slice().sort((a, b) => (values.get(b) || 0) - (values.get(a) || 0));
+      const next = new Map();
+      let iterBest = -INF;
+      let iterPlayedBound = false;
+      for (let i = 0; i < ordered.length; i++) {
+        const e = ordered[i];
+        const alpha = iterBest === -INF ? -INF : iterBest - ROOT_MARGIN;
+        const v = rootValue(st, turn, e, d, ctx, alpha, INF);
+        next.set(e, v);
+        if (ctx.aborted) break;
+        if (e === playedEdge && alpha > -INF && v <= alpha + 1e-9) iterPlayedBound = true;
+        if (v > iterBest) iterBest = v;
+      }
+      if (ctx.aborted || next.size !== legal.length) break;
+      values = next;
+      playedBound = iterPlayedBound;
+      bestDepth = d;
+    }
+
+    let bestVal = -INF;
+    for (let i = 0; i < legal.length; i++) {
+      const e = legal[i];
+      const v = values.get(e);
+      if (v > bestVal + 1e-9) bestVal = v;
+    }
+    const bestEdges = [];
+    let secondVal = -INF;
+    for (let i = 0; i < legal.length; i++) {
+      const e = legal[i];
+      const v = values.get(e);
+      if (v >= bestVal - ENG_EPS) bestEdges.push(e);
+      else if (v > secondVal) secondVal = v;
+    }
+    const noAlternative = secondVal === -INF;
+    if (secondVal === -INF) secondVal = bestVal;
+    const bestEdge = bestEdges[0];
+    const nearBest = bestEdges.length;
+    const uniqGap = nearBest === 1 ? bestVal - secondVal : 0;
+    const playedVal = values.get(playedEdge);
+    const loss = Math.max(0, bestVal - playedVal);
+
+    let shallowBestVal = -INF;
+    for (let i = 0; i < legal.length; i++) {
+      const v = shallow.get(legal[i]);
+      if (v > shallowBestVal) shallowBestVal = v;
+    }
+    const shallowPlayed = shallow.get(playedEdge);
+
+    const probe = cloneEngineState(st);
+    const playedCaps = applyEngineMove(probe, playedEdge, turn);
+    let gives = 0;
+    if (playedCaps === 0) gives = greedyCaptureCount(probe, 3 - turn);
+
+    const playedIsBest = playedVal >= bestVal - ENG_EPS;
+    let quality;
+    if (!playedIsBest) {
+      if (loss >= 3.5) quality = 'blunder';
+      else if (loss >= 2.0) quality = 'mistake';
+      else if (loss >= 0.9) quality = 'inaccuracy';
+      else if (loss >= 0.35) quality = 'good';
+      else quality = 'excellent';
+    } else if (nearBest > 1) {
+      quality = 'equal';
+    } else if (noAlternative || bestVal - secondVal >= ONLY_GAP) {
+      quality = 'only';
+    } else {
+      quality = 'best';
+    }
+
+    return {
+      quality: quality,
+      loss: loss,
+      bestEdge: bestEdge,
+      bestEdges: bestEdges,
+      playedEdge: playedEdge,
+      bestVal: bestVal,
+      playedVal: playedVal,
+      lossApprox: playedBound,
+      depth: bestDepth,
+      exact: st.remainingEdges <= exactLimit && bestDepth >= st.remainingEdges,
+      gives: gives,
+      values: values
+    };
+  }
+
+  function fmtNum(n) {
+    const r = Math.round(n * 10) / 10;
+    return String(r);
+  }
+
+  function edgeNotation(edgeId, player) {
+    if (edgeId < H_EDGES) {
+      const y = Math.floor(edgeId / CELLS), x = edgeId % CELLS;
+      return player + 'H' + (y + 1) + (x + 1);
+    }
+    const k = edgeId - H_EDGES;
+    const y = Math.floor(k / DOTS), x = k % DOTS;
+    return player + 'V' + (x + 1) + (y + 1);
+  }
+
+  function edgeGeometry(edgeId) {
+    if (edgeId < H_EDGES) {
+      const y = Math.floor(edgeId / CELLS), x = edgeId % CELLS;
+      const ax = PAD + x * STEP, ay = PAD + y * STEP;
+      return { ax: ax, ay: ay, bx: ax + STEP, by: ay };
+    }
+    const k = edgeId - H_EDGES;
+    const y = Math.floor(k / DOTS), x = k % DOTS;
+    const ax = PAD + x * STEP, ay = PAD + y * STEP;
+    return { ax: ax, ay: ay, bx: ax, by: ay + STEP };
+  }
+
+  function formatList(names) {
+    if (names.length <= 4) return names.join(', ');
+    return names.slice(0, 4).join(', ') + ' +' + (names.length - 4);
+  }
+
+  function detectBoardDots(text) {
+    const m = /\bDots and Squares\s+([67])\s*[xX×]\s*([67])\b/i.exec(text);
+    return m && m[1] === m[2] ? Number(m[1]) : 0;
+  }
+
+  function parseGameText(text) {
+    const raw = [];
+    const re = new RegExp('\\b([12])([HhVv])([1-' + DOTS + '])([1-' + CELLS + '])\\b', 'g');
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const player = Number(m[1]);
+      const kind = m[2].toUpperCase();
+      const a = Number(m[3]);
+      const b = Number(m[4]);
+      const edgeId = kind === 'H'
+        ? (a - 1) * CELLS + (b - 1)
+        : H_EDGES + (b - 1) * DOTS + (a - 1);
+      raw.push({ player: player, edgeId: edgeId });
+    }
+    return raw;
+  }
+
+  function prepareGame(rawMoves) {
+    const st = createEngineState();
+    const moves = [];
+    let turn = 1;
+    for (let i = 0; i < rawMoves.length; i++) {
+      const mv = rawMoves[i];
+      if (!mv || mv.edgeId < 0 || mv.edgeId >= TOTAL_EDGES) {
+        return { error: 'Move ' + (i + 1) + ': invalid edge.' };
+      }
+      if (mv.player !== 1 && mv.player !== 2) {
+        return { error: 'Move ' + (i + 1) + ': invalid player.' };
+      }
+      if (st.edge[mv.edgeId] !== 0) {
+        return { error: 'Move ' + (i + 1) + ' (' + edgeNotation(mv.edgeId, mv.player) + '): edge is already played.' };
+      }
+      if (mv.player !== turn) {
+        return { error: 'Move ' + (i + 1) + ' (' + edgeNotation(mv.edgeId, mv.player) + '): expected Player ' + turn + '.' };
+      }
+      const gained = applyEngineMove(st, mv.edgeId, mv.player);
+      moves.push({ edgeId: mv.edgeId, player: mv.player, gained: gained });
+      if (gained === 0) turn = 3 - turn;
+    }
+    return { moves: moves };
+  }
+
+  function gameToText(moves) {
+    const lines = ['Dots and Squares ' + DOTS + 'x' + DOTS];
+    for (let i = 0; i < moves.length; i++) {
+      lines.push(edgeNotation(moves[i].edgeId, moves[i].player));
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function downloadText(filename, text) {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function analyzeMove(moves, index) {
+    const mv = moves[index];
+    if (!mv) return null;
+    const st = engineStateFromHistory(moves, index);
+    const legalCount = TOTAL_EDGES - index;
+    const budget = analysisBudget(st.remainingEdges);
+    return analyzeState(st, mv.player, mv.edgeId, budget);
+  }
+
+  function showAnaMessage(text, isError) {
+    if (!text) {
+      anaMsg.className = 'ana-msg hidden';
+      anaMsg.textContent = '';
+      return;
+    }
+    anaMsg.className = 'ana-msg ' + (isError ? 'error' : 'info');
+    anaMsg.textContent = text;
+  }
+
+  function setMode(next) {
+    mode = next;
+    const isMenu = next === 'menu';
+    const isPvp = next === 'pvp';
+    const isAna = next === 'analysis';
+    appEl.classList.toggle('analysis-mode', isAna);
+    topBar.classList.toggle('hidden', isMenu);
+    menuView.classList.toggle('hidden', !isMenu);
+    pvpView.classList.toggle('hidden', !isPvp);
+    analysisView.classList.toggle('hidden', !isAna);
+    menuBtn.classList.toggle('hidden', isMenu);
+    restartBtn.classList.toggle('hidden', !isPvp);
+    hidePreview();
+    hideAnaPreview();
+    if (!isPvp) cancelBotTimer();
+    else if (botLevel && !gameOver && current === 2) scheduleBotMove();
+    if (isAna) renderAnalysis();
+  }
+
+  function loadAnalysis(rawMoves, label) {
+    if (!rawMoves.length) {
+      showAnaMessage('No moves found in the file.', true);
+      return false;
+    }
+    const res = prepareGame(rawMoves);
+    if (res.error) {
+      showAnaMessage(res.error, true);
+      return false;
+    }
+    anaGeneration++;
+    anaVarEpoch++;
+    if (anaVarRatingTimer) { clearTimeout(anaVarRatingTimer); anaVarRatingTimer = 0; }
+    anaVarRatingNode = null;
+    anaVarNode = null;
+    anaTrees = new Map();
+    anaQueue = [];
+    anaMoves = res.moves;
+    anaRatings = new Array(anaMoves.length).fill(null);
+    anaIndex = 1;
+    anaLabel = label || 'Game';
+    showAnaMessage('', false);
+    anaDownloadBtn.disabled = false;
+    renderAnalysis();
+    for (let i = 0; i < anaMoves.length; i++) {
+      anaQueue.push({ index: i, gen: anaGeneration });
+    }
+    scheduleAna();
+    return true;
+  }
+
+  function scheduleAna() {
+    if (anaRunning || !anaQueue.length) return;
+    anaRunning = true;
+    setTimeout(function () {
+      anaRunning = false;
+      const task = anaQueue.shift();
+      if (!task) { scheduleAna(); return; }
+      if (task.gen !== anaGeneration) { scheduleAna(); return; }
+      let rating = null;
+      try {
+        rating = analyzeMove(anaMoves, task.index);
+      } catch (err) {
+        rating = null;
+      }
+      if (task.gen === anaGeneration && task.index < anaMoves.length) {
+        anaRatings[task.index] = rating;
+        onAnaRating(task.index);
+      }
+      scheduleAna();
+    }, 16);
+  }
+
+  function onAnaRating(index) {
+    const row = anaList.querySelector('.rev-row[data-index="' + index + '"]');
+    if (row) fillAnaRow(row, index);
+    renderAnaSummary();
+    if (!anaVarNode && anaIndex === index + 1) {
+      renderAnaBoard();
+      renderAnaDetail();
+      renderAnaNav();
+    }
+  }
+
+  function makeQualityBadge(r) {
+    const badge = document.createElement('span');
+    if (!r) {
+      badge.className = 'q-badge q-pending';
+      badge.title = 'Analyzing';
+      const s = document.createElement('span');
+      s.className = 'q-sym';
+      s.textContent = '…';
+      const l = document.createElement('span');
+      l.className = 'q-label';
+      l.textContent = 'Analyzing';
+      badge.appendChild(s);
+      badge.appendChild(l);
+      return badge;
+    }
+    const info = r.quality ? QUALITIES[r.quality] : null;
+    if (!info) return null;
+    badge.className = 'q-badge ' + info.cls;
+    badge.title = info.label || '';
+    const s = document.createElement('span');
+    s.className = 'q-sym';
+    s.textContent = info.symbol;
+    badge.appendChild(s);
+    if (info.label) {
+      const l = document.createElement('span');
+      l.className = 'q-label';
+      l.textContent = info.label;
+      badge.appendChild(l);
+    }
+    return badge;
+  }
+
+  function renderAnalysis() {
+    anaTitle.textContent = anaMoves.length ? 'Analysis · ' + anaLabel : 'Analysis · ' + DOTS + '×' + DOTS + ' dots';
+    anaDownloadBtn.disabled = !anaMoves.length;
+    renderAnaBoard();
+    renderAnaNav();
+    renderAnaDetail();
+    renderAnaSummary();
+    renderAnaList();
+    renderAnaVar();
+  }
+
+  function anaNodeChain(node) {
+    const chain = [];
+    for (let x = node; x; x = x.parent) chain.push(x);
+    chain.reverse();
+    return chain;
+  }
+
+  function engineStateAtAnchor(anchor) {
+    const st = createEngineState();
+    let turn = 1;
+    const n = Math.min(anchor, anaMoves.length);
+    for (let i = 0; i < n; i++) {
+      const g = applyEngineMove(st, anaMoves[i].edgeId, anaMoves[i].player);
+      if (g === 0) turn = 3 - turn;
+    }
+    return { st: st, turn: turn };
+  }
+
+  function engineStateBeforeNode(node) {
+    const base = engineStateAtAnchor(node.anchor);
+    const chain = anaNodeChain(node);
+    chain.pop();
+    let st = base.st;
+    let turn = base.turn;
+    for (let i = 0; i < chain.length; i++) {
+      const g = applyEngineMove(st, chain[i].edgeId, chain[i].player);
+      if (g === 0) turn = 3 - turn;
+    }
+    return { st: st, turn: turn };
+  }
+
+  function buildAnaDisplay() {
+    const anchor = anaVarNode ? anaVarNode.anchor : anaIndex;
+    const base = engineStateAtAnchor(anchor);
+    let st = base.st;
+    let turn = base.turn;
+    let lastEdge = anchor > 0 && anchor <= anaMoves.length ? anaMoves[anchor - 1].edgeId : -1;
+    if (anaVarNode) {
+      const chain = anaNodeChain(anaVarNode);
+      for (let i = 0; i < chain.length; i++) {
+        const g = applyEngineMove(st, chain[i].edgeId, chain[i].player);
+        if (g === 0) turn = 3 - turn;
+        lastEdge = chain[i].edgeId;
+      }
+    }
+    return { st: st, turn: turn, lastEdge: lastEdge, anchor: anchor };
+  }
+
+  function anaCurrentContext() {
+    if (anaVarNode) {
+      return {
+        mv: { edgeId: anaVarNode.edgeId, player: anaVarNode.player, gained: anaVarNode.gained },
+        r: anaVarNode.rating,
+        varNode: anaVarNode
+      };
+    }
+    if (anaIndex >= 1 && anaIndex <= anaMoves.length) {
+      const i = anaIndex - 1;
+      return { mv: anaMoves[i], r: anaRatings[i], varNode: null };
+    }
+    return null;
+  }
+
+  function syncAnaActiveRow(scroll) {
+    const prev = anaList.querySelector('.rev-row.active');
+    if (prev) prev.classList.remove('active');
+    if (anaIndex < 1) return;
+    const row = anaList.querySelector('.rev-row[data-index="' + (anaIndex - 1) + '"]');
+    if (row) {
+      row.classList.add('active');
+      if (scroll) {
+        const rr = row.getBoundingClientRect();
+        const lr = anaList.getBoundingClientRect();
+        if (rr.top < lr.top) anaList.scrollTop -= lr.top - rr.top + 4;
+        else if (rr.bottom > lr.bottom) anaList.scrollTop += rr.bottom - lr.bottom + 4;
+      }
+    }
+  }
+
+  function findOrCreateVarNode(anchor, parent, edgeId, player, gained) {
+    let list;
+    if (parent) list = parent.children;
+    else {
+      list = anaTrees.get(anchor);
+      if (!list) { list = []; anaTrees.set(anchor, list); }
+    }
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].edgeId === edgeId && list[i].player === player) return list[i];
+    }
+    const node = {
+      anchor: anchor, parent: parent, edgeId: edgeId, player: player,
+      gained: gained, children: [], rating: undefined
+    };
+    list.push(node);
+    return node;
+  }
+
+  function requestVarRating(node) {
+    if (!node || node.rating !== undefined) return;
+    anaVarRatingNode = node;
+    if (anaVarRatingTimer) clearTimeout(anaVarRatingTimer);
+    const epoch = anaVarEpoch;
+    anaVarRatingTimer = setTimeout(function () {
+      anaVarRatingTimer = 0;
+      const target = anaVarRatingNode;
+      anaVarRatingNode = null;
+      if (epoch !== anaVarEpoch || !target || target.rating !== undefined) return;
+      let rating = null;
+      try {
+        const pre = engineStateBeforeNode(target);
+        let empties = 0;
+        for (let e = 0; e < TOTAL_EDGES; e++) if (pre.st.edge[e] === 0) empties++;
+        const budget = analysisBudget(empties);
+        rating = analyzeState(pre.st, target.player, target.edgeId, budget);
+      } catch (err) {
+        rating = null;
+      }
+      target.rating = rating;
+      if (anaVarNode === target) {
+        renderAnaBoard();
+        renderAnaNav();
+        renderAnaDetail();
+      }
+      renderAnaVar();
+    }, 0);
+  }
+
+  function selectVarNode(node) {
+    if (!node) return;
+    anaVarNode = node;
+    anaIndex = node.anchor;
+    syncAnaActiveRow(false);
+    renderAnaBoard();
+    renderAnaNav();
+    renderAnaDetail();
+    renderAnaVar();
+    requestVarRating(node);
+  }
+
+  function backToMainLine() {
+    anaVarNode = null;
+    syncAnaActiveRow(false);
+    renderAnaBoard();
+    renderAnaNav();
+    renderAnaDetail();
+    renderAnaVar();
+  }
+
+  function anaUndoVariation() {
+    if (!anaVarNode) return;
+    if (anaVarNode.parent) selectVarNode(anaVarNode.parent);
+    else backToMainLine();
+  }
+
+  function playAnalysisMove(edgeId) {
+    if (!anaShownState || anaShownState.edge[edgeId] !== 0) return;
+    const parent = anaVarNode;
+    const anchor = parent ? parent.anchor : anaIndex;
+    const player = anaShownTurn;
+    const probe = cloneEngineState(anaShownState);
+    const gained = applyEngineMove(probe, edgeId, player);
+    const node = findOrCreateVarNode(anchor, parent, edgeId, player, gained);
+    anaVarNode = node;
+    anaIndex = anchor;
+    syncAnaActiveRow(false);
+    renderAnaBoard();
+    renderAnaNav();
+    renderAnaDetail();
+    renderAnaVar();
+    requestVarRating(node);
+  }
+
+  function playAlternative(edgeId) {
+    const ctx = anaCurrentContext();
+    if (!ctx) return;
+    let parent, anchor, player, pre;
+    if (ctx.varNode) {
+      parent = ctx.varNode.parent;
+      anchor = ctx.varNode.anchor;
+      player = ctx.varNode.player;
+      pre = engineStateBeforeNode(ctx.varNode);
+    } else {
+      parent = null;
+      anchor = anaIndex - 1;
+      player = ctx.mv.player;
+      pre = engineStateAtAnchor(anchor);
+    }
+    if (pre.st.edge[edgeId] !== 0) return;
+    const probe = cloneEngineState(pre.st);
+    const gained = applyEngineMove(probe, edgeId, player);
+    const node = findOrCreateVarNode(anchor, parent, edgeId, player, gained);
+    anaVarNode = node;
+    anaIndex = anchor;
+    syncAnaActiveRow(false);
+    renderAnaBoard();
+    renderAnaNav();
+    renderAnaDetail();
+    renderAnaVar();
+    requestVarRating(node);
+  }
+
+  function renderAnaBoard() {
+    anaBoard.innerHTML = '';
+    anaBoard.setAttribute('viewBox', '0 0 ' + SIZE + ' ' + SIZE);
+    const defs = svgEl('defs');
+    defs.appendChild(makeGradient('agrad1', '#ff95a3', '#ff4d68'));
+    defs.appendChild(makeGradient('agrad2', '#7cd6ff', '#2b99ff'));
+    anaBoard.appendChild(defs);
+    anaBoard.appendChild(svgEl('rect', {
+      x: 0, y: 0, width: SIZE, height: SIZE, rx: 32,
+      fill: '#121a2c', stroke: 'rgba(255,255,255,0.07)', 'stroke-width': 2
+    }));
+
+    const disp = buildAnaDisplay();
+    const st = disp.st;
+    const lastEdge = disp.lastEdge;
+    anaShownState = st;
+    anaShownTurn = disp.turn;
+
+    const sqLayer = svgEl('g');
+    const edgeLayer = svgEl('g');
+    const betterLayer = svgEl('g');
+    const dotLayer = svgEl('g');
+    anaBoard.appendChild(sqLayer);
+    anaBoard.appendChild(edgeLayer);
+    anaBoard.appendChild(betterLayer);
+    anaBoard.appendChild(dotLayer);
+
+    for (let y = 0; y < CELLS; y++) {
+      for (let x = 0; x < CELLS; x++) {
+        const owner = st.sq[y * CELLS + x];
+        if (!owner) continue;
+        const group = svgEl('g', { class: 'sq-group show ana-sq' });
+        const rect = svgEl('rect', {
+          x: PAD + x * STEP + 10,
+          y: PAD + y * STEP + 10,
+          width: STEP - 20,
+          height: STEP - 20,
+          rx: 14,
+          fill: 'url(#agrad' + owner + ')'
+        });
+        const cx = PAD + x * STEP + STEP / 2;
+        const cy = PAD + y * STEP + STEP / 2;
+        const cross = svgEl('path', {
+          d: 'M ' + (cx - 19) + ' ' + (cy - 19) + ' L ' + (cx + 19) + ' ' + (cy + 19) +
+             ' M ' + (cx + 19) + ' ' + (cy - 19) + ' L ' + (cx - 19) + ' ' + (cy + 19),
+          class: 'sq-cross'
+        });
+        group.appendChild(rect);
+        group.appendChild(cross);
+        sqLayer.appendChild(group);
+      }
+    }
+
+    for (let e = 0; e < TOTAL_EDGES; e++) {
+      const owner = st.edge[e];
+      if (!owner) continue;
+      const g = edgeGeometry(e);
+      edgeLayer.appendChild(svgEl('line', {
+        class: 'edge' + (e === lastEdge ? ' last-edge' : ''),
+        x1: g.ax, y1: g.ay, x2: g.bx, y2: g.by,
+        stroke: COLORS[owner].main
+      }));
+    }
+
+    const cur = anaCurrentContext();
+    if (cur && cur.r && cur.r.bestEdges && cur.r.bestEdges.length && cur.r.loss > ENG_EPS) {
+      const multiple = cur.r.bestEdges.length > 1;
+      const edges = cur.r.bestEdges.slice(0, 8);
+      for (let i = 0; i < edges.length; i++) {
+        const e = edges[i];
+        if (st.edge[e] !== 0) continue;
+        const g = edgeGeometry(e);
+        betterLayer.appendChild(svgEl('line', {
+          class: 'better-edge ' + (multiple ? 'multi' : 'unique'),
+          x1: g.ax, y1: g.ay, x2: g.bx, y2: g.by
+        }));
+        if (edges.length <= 6) {
+          const mx = (g.ax + g.bx) / 2;
+          const my = (g.ay + g.by) / 2;
+          const label = svgEl('text', {
+            x: mx,
+            y: my + (g.ay === g.by ? -14 : 7),
+            class: 'better-label ' + (multiple ? 'multi' : 'unique')
+          });
+          label.textContent = edgeNotation(e, cur.mv.player);
+          betterLayer.appendChild(label);
+        }
+      }
+    }
+
+    for (let y = 0; y < DOTS; y++) {
+      for (let x = 0; x < DOTS; x++) {
+        dotLayer.appendChild(svgEl('circle', {
+          cx: PAD + x * STEP,
+          cy: PAD + y * STEP,
+          r: DOT_R,
+          class: 'dot-node'
+        }));
+      }
+    }
+
+    anaPreviewEl = svgEl('line', {
+      class: 'preview',
+      x1: 0, y1: 0, x2: 0, y2: 0,
+      stroke: COLORS[anaShownTurn].main
+    });
+    anaPreviewEdge = -1;
+    anaBoard.appendChild(anaPreviewEl);
+  }
+
+  function renderAnaNav() {
+    const n = anaMoves.length;
+    const has = n > 0;
+    const isVar = !!anaVarNode;
+    if (isVar) {
+      const count = anaNodeChain(anaVarNode).length;
+      anaCounter.textContent = 'Variation · ' + count + (count === 1 ? ' move' : ' moves');
+    } else {
+      anaCounter.textContent = !has ? 'No game' : (anaIndex === 0 ? 'Start · 0 / ' + n : 'Move ' + anaIndex + ' / ' + n);
+    }
+    anaFirstBtn.disabled = isVar || !has || anaIndex <= 0;
+    anaPrevBtn.disabled = isVar || !has || anaIndex <= 0;
+    anaNextBtn.disabled = isVar || !has || anaIndex >= n;
+    anaLastBtn.disabled = isVar || !has || anaIndex >= n;
+  }
+
+  function collectAnaLeafLines() {
+    const lines = [];
+    function visit(node, path) {
+      const next = path.concat(node);
+      if (!node.children.length) {
+        lines.push({ anchor: node.anchor, nodes: next });
+        return;
+      }
+      for (let i = 0; i < node.children.length; i++) visit(node.children[i], next);
+    }
+    const anchors = Array.from(anaTrees.keys()).sort(function (a, b) { return a - b; });
+    for (let k = 0; k < anchors.length; k++) {
+      const roots = anaTrees.get(anchors[k]) || [];
+      for (let i = 0; i < roots.length; i++) visit(roots[i], []);
+    }
+    return lines;
+  }
+
+  function renderAnaVar() {
+    anaVarLine.innerHTML = '';
+    anaVarLines.innerHTML = '';
+    const isVar = !!anaVarNode;
+    anaVarUndoBtn.classList.toggle('hidden', !isVar);
+    anaMainBtn.classList.toggle('hidden', !isVar);
+    anaMainBtn.textContent = anaMoves.length ? 'Main line' : 'Start';
+    if (!isVar) {
+      anaVarTitle.textContent = anaMoves.length
+        ? 'Tap an empty edge to test an alternative move'
+        : 'Free analysis · tap an empty edge to check a move';
+    } else {
+      const anchor = anaVarNode.anchor;
+      anaVarTitle.textContent = 'Variation from ' + (anchor === 0 ? 'start' : 'move ' + anchor) + ' · tap the board to continue';
+      const chain = anaNodeChain(anaVarNode);
+      for (let k = 0; k < chain.length; k++) {
+        const node = chain[k];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'var-token p' + node.player + (node === anaVarNode ? ' current' : '');
+        btn.textContent = edgeNotation(node.edgeId, node.player);
+        btn.title = 'Show this position';
+        (function (n) {
+          btn.addEventListener('click', function () { selectVarNode(n); });
+        })(node);
+        anaVarLine.appendChild(btn);
+      }
+    }
+    const children = anaVarNode ? anaVarNode.children : (anaTrees.get(anaIndex) || []);
+    if (children.length) {
+      const label = document.createElement('span');
+      label.className = 'var-lines-label';
+      label.textContent = isVar ? 'Continue:' : 'Next moves:';
+      anaVarLines.appendChild(label);
+      for (let k = 0; k < children.length; k++) {
+        const child = children[k];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'var-line-btn p' + child.player;
+        btn.appendChild(document.createTextNode(edgeNotation(child.edgeId, child.player)));
+        if (child.rating && child.rating.quality) {
+          const info = QUALITIES[child.rating.quality];
+          const q = document.createElement('span');
+          q.className = 'var-q ' + info.cls;
+          q.textContent = info.symbol;
+          btn.appendChild(q);
+        }
+        btn.title = 'Open this explored line';
+        (function (n) {
+          btn.addEventListener('click', function () { selectVarNode(n); });
+        })(child);
+        anaVarLines.appendChild(btn);
+      }
+    }
+    const allLines = collectAnaLeafLines();
+    let hideSaved = !allLines.length;
+    if (isVar && allLines.length === 1) {
+      const only = allLines[0].nodes;
+      const chain = anaNodeChain(anaVarNode);
+      if (only.length === chain.length && only[only.length - 1] === anaVarNode) hideSaved = true;
+    }
+    if (!hideSaved) {
+      const wrap = document.createElement('div');
+      wrap.className = 'var-saved-wrap';
+      const label = document.createElement('span');
+      label.className = 'var-lines-label';
+      label.textContent = 'Saved lines:';
+      wrap.appendChild(label);
+      const list = document.createElement('div');
+      list.className = 'var-saved-list';
+      for (let k = 0; k < allLines.length; k++) {
+        const line = allLines[k];
+        const row = document.createElement('div');
+        row.className = 'var-saved-line' + (anaVarNode && line.nodes.indexOf(anaVarNode) !== -1 ? ' on-path' : '');
+        row.dataset.anchor = String(line.anchor);
+        const anchorLabel = document.createElement('span');
+        anchorLabel.className = 'var-anchor';
+        anchorLabel.textContent = 'from ' + (line.anchor === 0 ? 'start' : 'move ' + line.anchor);
+        row.appendChild(anchorLabel);
+        for (let j = 0; j < line.nodes.length; j++) {
+          const node = line.nodes[j];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'var-line-move p' + node.player + (node === anaVarNode ? ' current' : '');
+          btn.appendChild(document.createTextNode(edgeNotation(node.edgeId, node.player)));
+          if (node.rating && node.rating.quality) {
+            const info = QUALITIES[node.rating.quality];
+            const q = document.createElement('span');
+            q.className = 'var-q ' + info.cls;
+            q.textContent = info.symbol;
+            btn.appendChild(q);
+          }
+          btn.title = 'Show this move';
+          (function (n) {
+            btn.addEventListener('click', function () { selectVarNode(n); });
+          })(node);
+          row.appendChild(btn);
+        }
+        list.appendChild(row);
+      }
+      wrap.appendChild(list);
+      anaVarLines.appendChild(wrap);
+    }
+  }
+
+  function addSuggestBar(container, labelText, edges, mv, tone) {
+    if (!edges.length) return;
+    const bar = document.createElement('div');
+    bar.className = 'ana-suggest';
+    const label = document.createElement('span');
+    label.className = 'ana-suggest-label ' + tone;
+    label.textContent = labelText;
+    bar.appendChild(label);
+    const shown = edges.slice(0, 8);
+    for (let k = 0; k < shown.length; k++) {
+      const edgeId = shown[k];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'suggest-btn ' + tone;
+      btn.textContent = edgeNotation(edgeId, mv.player);
+      btn.title = 'Play ' + edgeNotation(edgeId, mv.player) + ' as a variation';
+      (function (eid) {
+        btn.addEventListener('click', function () { playAlternative(eid); });
+      })(edgeId);
+      bar.appendChild(btn);
+    }
+    if (edges.length > shown.length) {
+      const more = document.createElement('span');
+      more.className = 'ana-suggest-more';
+      more.textContent = '+' + (edges.length - shown.length) + ' more';
+      bar.appendChild(more);
+    }
+    container.appendChild(bar);
+  }
+
+  function renderAnaDetail() {
+    anaDetail.innerHTML = '';
+    const ctx = anaCurrentContext();
+    if (!ctx) {
+      const empty = document.createElement('div');
+      empty.className = 'ana-detail-empty';
+      empty.textContent = anaMoves.length
+        ? 'Start position · use Next to step through the game, or tap any empty edge to test a move.'
+        : 'No game loaded · tap any empty edge on the board to check a move.';
+      anaDetail.appendChild(empty);
+      return;
+    }
+    const mv = ctx.mv;
+    const r = ctx.r;
+    const row = document.createElement('div');
+    row.className = 'ana-detail-row';
+
+    const token = document.createElement('span');
+    token.className = 'ana-move-token p' + mv.player;
+    token.textContent = edgeNotation(mv.edgeId, mv.player);
+    row.appendChild(token);
+
+    if (ctx.varNode) {
+      const tag = document.createElement('span');
+      tag.className = 'ana-var-tag';
+      tag.textContent = 'Variation';
+      row.appendChild(tag);
+    }
+
+    if (mv.gained > 0) {
+      const gain = document.createElement('span');
+      gain.className = 'ana-gain';
+      gain.textContent = '+' + mv.gained + ' ' + plural(mv.gained);
+      row.appendChild(gain);
+    }
+
+    const detailBadge = makeQualityBadge(r);
+    if (detailBadge) row.appendChild(detailBadge);
+
+    if (r && r.loss >= 0.05) {
+      const loss = document.createElement('span');
+      loss.className = 'ana-loss';
+      loss.textContent = 'Loss ' + (r.lossApprox ? '5+' : fmtNum(r.loss));
+      row.appendChild(loss);
+    }
+    if (r && (r.exact || r.depth > 0)) {
+      const depth = document.createElement('span');
+      depth.className = 'ana-depth';
+      depth.textContent = r.exact ? 'Exact' : 'Depth ' + r.depth;
+      row.appendChild(depth);
+    }
+    anaDetail.appendChild(row);
+
+    const note = document.createElement('div');
+    note.className = 'ana-detail-note';
+    if (!r) {
+      note.textContent = 'Analyzing this move…';
+      anaDetail.appendChild(note);
+      return;
+    }
+    if (r.loss > ENG_EPS) {
+      note.className += ' multi';
+      note.textContent = (r.lossApprox ? 'Loss 5+' : 'Loss ' + fmtNum(r.loss)) + ' compared with the best move.';
+      anaDetail.appendChild(note);
+      if (r.bestEdges && r.bestEdges.length) {
+        const tone = r.bestEdges.length === 1 ? 'unique' : 'multi';
+        addSuggestBar(anaDetail, 'Better:', r.bestEdges, mv, tone);
+      }
+    } else if (r.quality === 'equal') {
+      const names = r.bestEdges.map(function (e) { return edgeNotation(e, mv.player); });
+      note.className += ' multi';
+      note.textContent = 'Several best moves (' + names.length + ' equal options): ' + formatList(names);
+      anaDetail.appendChild(note);
+      const alts = r.bestEdges.filter(function (e) { return e !== mv.edgeId; });
+      addSuggestBar(anaDetail, 'Equal:', alts, mv, 'equal');
+    } else if (r.quality === 'only') {
+      note.className += ' only';
+      note.textContent = 'Only move — the only move that does not worsen the position.';
+      anaDetail.appendChild(note);
+    } else {
+      note.className += ' unique';
+      note.textContent = 'Best move';
+      anaDetail.appendChild(note);
+    }
+  }
+
+  function renderAnaSummary() {
+    const total = anaMoves.length;
+    if (!total) {
+      anaProgress.textContent = '';
+      anaSummary.classList.add('hidden');
+      anaSummary.innerHTML = '';
+      return;
+    }
+    let done = 0;
+    for (let i = 0; i < anaRatings.length; i++) if (anaRatings[i]) done++;
+    anaProgress.textContent = done < total
+      ? 'Analyzing… ' + done + ' / ' + total
+      : total + ' moves analyzed';
+    anaSummary.classList.remove('hidden');
+    anaSummary.innerHTML = '';
+    for (let p = 1; p <= 2; p++) {
+      const counts = {};
+      let lost = 0;
+      let pending = false;
+      for (let i = 0; i < total; i++) {
+        if (anaMoves[i].player !== p) continue;
+        const r = anaRatings[i];
+        if (!r) { pending = true; continue; }
+        if (r.quality) counts[r.quality] = (counts[r.quality] || 0) + 1;
+        lost += r.loss;
+      }
+      const box = document.createElement('div');
+      box.className = 'sum-player p' + p;
+      const name = document.createElement('div');
+      name.className = 'sum-name';
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      name.appendChild(dot);
+      name.appendChild(document.createTextNode('Player ' + p));
+      box.appendChild(name);
+      const items = document.createElement('div');
+      items.className = 'sum-items';
+      let any = false;
+      for (let q = 0; q < QUALITY_ORDER.length; q++) {
+        const qual = QUALITY_ORDER[q];
+        const c = counts[qual];
+        if (!c) continue;
+        any = true;
+        const info = QUALITIES[qual];
+        const it = document.createElement('span');
+        it.className = 'sum-item ' + info.cls;
+        it.textContent = info.symbol + ' ' + c;
+        it.title = info.label || 'Several equal best moves';
+        items.appendChild(it);
+      }
+      if (lost >= 0.05) {
+        any = true;
+        const it = document.createElement('span');
+        it.className = 'sum-item q-inaccuracy';
+        it.textContent = '−' + fmtNum(lost);
+        it.title = 'Total loss, points';
+        items.appendChild(it);
+      }
+      if (pending) {
+        any = true;
+        const it = document.createElement('span');
+        it.className = 'sum-item q-pending';
+        it.textContent = '…';
+        it.title = 'Analyzing';
+        items.appendChild(it);
+      }
+      box.appendChild(items);
+      anaSummary.appendChild(box);
+    }
+  }
+
+  function anaRowNote(r, player) {
+    const parts = [];
+    if (r.loss >= 0.05) parts.push('Loss ' + fmtNum(r.loss));
+    if (r.loss > ENG_EPS && r.bestEdges.length) {
+      const names = r.bestEdges.map(function (e) { return edgeNotation(e, player); });
+      if (names.length === 1) parts.push('Better: ' + names[0]);
+      else parts.push('Better: ' + names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : ''));
+    }
+    return parts.join(' · ');
+  }
+
+  function fillAnaRow(row, i) {
+    const mv = anaMoves[i];
+    const r = anaRatings[i];
+    row.innerHTML = '';
+
+    const num = document.createElement('span');
+    num.className = 'rev-num';
+    num.textContent = i % 2 === 0 ? (Math.floor(i / 2) + 1) + '.' : '';
+    row.appendChild(num);
+
+    const token = document.createElement('span');
+    token.className = 'rev-move p' + mv.player;
+    const fullNotation = edgeNotation(mv.edgeId, mv.player);
+    const prefix = document.createElement('span');
+    prefix.className = 'move-prefix';
+    prefix.textContent = fullNotation.charAt(0);
+    token.appendChild(prefix);
+    token.appendChild(document.createTextNode(fullNotation.slice(1)));
+    row.appendChild(token);
+
+    const rowBadge = makeQualityBadge(r);
+    if (rowBadge) row.appendChild(rowBadge);
+
+    const note = document.createElement('span');
+    note.className = 'rev-note';
+    const noteText = r ? anaRowNote(r, mv.player) : '';
+    if (r) note.textContent = noteText;
+    row.appendChild(note);
+    if (!r) row.title = 'Analyzing…';
+    else if (noteText) row.title = noteText;
+    else if (r.quality && QUALITIES[r.quality]) row.title = QUALITIES[r.quality].label;
+    else row.title = 'Analyzed';
+  }
+
+  function renderAnaList() {
+    anaList.innerHTML = '';
+    if (!anaMoves.length) {
+      const empty = document.createElement('div');
+      empty.className = 'ana-empty';
+      empty.textContent = 'Import a .txt file (moves like 1H12 or 2V12), finish a Player vs Player game and tap Analyze, or tap any empty edge on the analysis board to check moves.';
+      anaList.appendChild(empty);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < anaMoves.length; i++) {
+      const row = document.createElement('div');
+      row.className = 'rev-row' + (anaIndex === i + 1 ? ' active' : '');
+      row.dataset.index = String(i);
+      fillAnaRow(row, i);
+      frag.appendChild(row);
+    }
+    anaList.appendChild(frag);
+  }
+
+  function selectAnaMove(idx) {
+    const n = anaMoves.length;
+    if (!n) return;
+    if (idx < 0) idx = 0;
+    if (idx > n) idx = n;
+    anaVarNode = null;
+    anaIndex = idx;
+    syncAnaActiveRow(true);
+    renderAnaBoard();
+    renderAnaNav();
+    renderAnaDetail();
+    renderAnaVar();
+  }
+
+  function handleImportFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      const text = String(reader.result || '');
+      const detected = detectBoardDots(text);
+      if (detected && detected !== DOTS) setBoardDots(detected);
+      const raw = parseGameText(text);
+      if (!raw.length) {
+        showAnaMessage('No moves found in the file. Expected moves like 1H12 or 2V12.', true);
+        return;
+      }
+      if (loadAnalysis(raw, file.name)) {
+        showAnaMessage('Loaded ' + raw.length + ' moves from ' + file.name + '.', false);
+      }
+    };
+    reader.onerror = function () {
+      showAnaMessage('Could not read the file.', true);
+    };
+    reader.readAsText(file);
+  }
+
+  function downloadPvpGame() {
+    if (!history.length) return;
+    downloadText('dots-and-squares.txt', gameToText(history));
+  }
+
+  function downloadAnaGame() {
+    if (!anaMoves.length) return;
+    downloadText('dots-and-squares-analysis.txt', gameToText(anaMoves));
+  }
+
   function buildBoard() {
     board.innerHTML = '';
+    board.setAttribute('viewBox', '0 0 ' + SIZE + ' ' + SIZE);
     previewEdge = null;
     board.style.cursor = '';
 
@@ -506,7 +3030,7 @@
         const bx = ax + STEP;
         const by = ay;
         const el = svgEl('line', { class: 'edge', x1: ax, y1: ay, x2: bx, y2: by });
-        const edge = { type: 'h', x, y, ax, ay, bx, by, owner: 0, el };
+        const edge = { type: 'h', x, y, ax, ay, bx, by, owner: 0, el, id: y * CELLS + x };
         edgeLayer.appendChild(el);
         hEdges[y][x] = edge;
         allEdges.push(edge);
@@ -521,7 +3045,7 @@
         const bx = ax;
         const by = ay + STEP;
         const el = svgEl('line', { class: 'edge', x1: ax, y1: ay, x2: bx, y2: by });
-        const edge = { type: 'v', x, y, ax, ay, bx, by, owner: 0, el };
+        const edge = { type: 'v', x, y, ax, ay, bx, by, owner: 0, el, id: H_EDGES + y * DOTS + x };
         edgeLayer.appendChild(el);
         vEdges[y][x] = edge;
         allEdges.push(edge);
@@ -621,36 +3145,136 @@
     el.classList.add('bump');
   }
 
+  function botName() {
+    return BOT_NAMES[botLevel] || 'Bot';
+  }
+
+  function cancelBotTimer() {
+    botGeneration++;
+    if (botTimer) {
+      clearTimeout(botTimer);
+      botTimer = 0;
+    }
+  }
+
+  function botSearchBudget(level, remaining) {
+    if (level === 'medium') return remaining <= 10 ? 110 : 65;
+    if (level === 'hard') return remaining <= 18 ? 600 : 260;
+    return 0;
+  }
+
+  function chooseBotEdge(st, level) {
+    const legal = [];
+    for (let e = 0; e < TOTAL_EDGES; e++) {
+      if (st.edge[e] === 0) legal.push(e);
+    }
+    if (!legal.length) return -1;
+    if (level === 'easy') {
+      const caps = [];
+      for (let i = 0; i < legal.length; i++) {
+        if (edgeCaptures(st, legal[i]) > 0) caps.push(legal[i]);
+      }
+      if (caps.length && Math.random() < 0.55) {
+        return caps[Math.floor(Math.random() * caps.length)];
+      }
+      return legal[Math.floor(Math.random() * legal.length)];
+    }
+    const res = analyzeState(st, 2, legal[0], botSearchBudget(level, st.remainingEdges));
+    const ranked = [];
+    if (res && res.values) {
+      for (let i = 0; i < legal.length; i++) {
+        const v = res.values.get(legal[i]);
+        ranked.push({ edge: legal[i], value: typeof v === 'number' ? v : -INF });
+      }
+    }
+    if (!ranked.length) return legal[Math.floor(Math.random() * legal.length)];
+    ranked.sort(function (a, b) { return b.value - a.value; });
+    const top = ranked[0].value;
+    const best = ranked.filter(function (x) { return x.value >= top - ENG_EPS; });
+    if (level === 'medium' && Math.random() < 0.15) {
+      const alt = ranked.filter(function (x) { return x.value < top - ENG_EPS && x.value >= top - 2.5; });
+      if (alt.length) return alt[Math.floor(Math.random() * Math.min(2, alt.length))].edge;
+    }
+    return best[Math.floor(Math.random() * best.length)].edge;
+  }
+
+  function scheduleBotMove() {
+    if (botTimer || mode !== 'pvp' || !botLevel || gameOver || current !== 2) return;
+    const gen = botGeneration;
+    botTimer = setTimeout(function () {
+      botTimer = 0;
+      if (gen !== botGeneration || mode !== 'pvp' || !botLevel || gameOver || current !== 2) return;
+      const st = engineStateFromHistory(history, history.length);
+      const edgeId = chooseBotEdge(st, botLevel);
+      if (gameOver || mode !== 'pvp' || current !== 2 || !botLevel) return;
+      if (edgeId < 0 || !allEdges[edgeId] || allEdges[edgeId].owner !== 0) {
+        scheduleBotMove();
+        return;
+      }
+      placeEdge(allEdges[edgeId]);
+    }, BOT_DELAYS[botLevel] || 400);
+  }
+
+  function startBotGame(level) {
+    if (!BOT_NAMES[level]) return;
+    cancelBotTimer();
+    botLevel = level;
+    newGame();
+    setMode('pvp');
+  }
+
   function refreshUI() {
     score1El.textContent = String(scores[0]);
     score2El.textContent = String(scores[1]);
+    if (botLevel) {
+      scoreName1.textContent = 'You';
+      scoreName2.textContent = botName();
+    } else {
+      scoreName1.textContent = 'Player 1';
+      scoreName2.textContent = 'Player 2';
+    }
     card1.classList.toggle('active', !gameOver && current === 1);
     card2.classList.toggle('active', !gameOver && current === 2);
     if (gameOver) return;
 
     statusDot.className = 'status-dot ' + (current === 1 ? 'p1' : 'p2');
+    if (botLevel) {
+      if (current === 2) {
+        if (lastGain > 0) {
+          statusText.textContent = botName() + ' closed ' + lastGain + ' ' + plural(lastGain) + ' — extra turn';
+        } else {
+          statusText.textContent = botName() + ' is thinking…';
+        }
+      } else if (lastGain > 0) {
+        statusText.textContent = 'You closed ' + lastGain + ' ' + plural(lastGain) + ' — extra turn';
+      } else {
+        statusText.textContent = 'Your turn';
+      }
+      return;
+    }
     if (lastGain > 0) {
-      statusText.textContent = 'Игрок ' + current + ' закрыл ' + lastGain + ' ' + plural(lastGain) + ' — ходит ещё раз';
+      statusText.textContent = 'Player ' + current + ' closed ' + lastGain + ' ' + plural(lastGain) + ' — extra turn';
     } else {
-      statusText.textContent = 'Ходит Игрок ' + current;
+      statusText.textContent = "Player " + current + "'s turn";
     }
   }
 
   function endGame() {
+    cancelBotTimer();
     gameOver = true;
     lastGain = 0;
     hidePreview();
     refreshUI();
 
-    statusText.textContent = 'Игра окончена';
+    statusText.textContent = 'Game over';
     const s1 = scores[0];
     const s2 = scores[1];
     statusDot.className = 'status-dot ' + (s1 >= s2 ? 'p1' : 'p2');
 
-    let title = 'Ничья!';
+    let title = 'Draw!';
     let winClass = '';
-    if (s1 > s2) { title = 'Победил Игрок 1'; winClass = 'p1'; }
-    else if (s2 > s1) { title = 'Победил Игрок 2'; winClass = 'p2'; }
+    if (s1 > s2) { title = botLevel ? 'You win!' : 'Player 1 wins'; winClass = 'p1'; }
+    else if (s2 > s1) { title = botLevel ? botName() + ' wins' : 'Player 2 wins'; winClass = 'p2'; }
 
     resultTitle.textContent = title;
     resultTitle.className = 'result-title' + (winClass ? ' ' + winClass : '');
@@ -687,6 +3311,8 @@
     hidePreview();
     refreshUI();
 
+    history.push({ edgeId: edge.id, player: player, gained: gained });
+
     if (gained > 0) {
       bumpScore(player);
       vibrate([10, 25, 15]);
@@ -695,14 +3321,17 @@
     }
 
     if (placedEdges === TOTAL_EDGES) endGame();
+    if (!gameOver && botLevel && current === 2 && mode === 'pvp') scheduleBotMove();
   }
 
   function newGame() {
+    cancelBotTimer();
     gameOver = false;
     current = 1;
     scores = [0, 0];
     placedEdges = 0;
     lastGain = 0;
+    history = [];
 
     overlay.classList.remove('show');
     overlay.setAttribute('aria-hidden', 'true');
@@ -714,10 +3343,80 @@
     refreshUI();
   }
 
+  function anaBoardPoint(ev) {
+    const r = anaBoard.getBoundingClientRect();
+    const scale = Math.min(r.width, r.height) / SIZE;
+    return {
+      x: (ev.clientX - r.left - (r.width - SIZE * scale) / 2) / scale,
+      y: (ev.clientY - r.top - (r.height - SIZE * scale) / 2) / scale
+    };
+  }
+
+  function nearestAnaEdge(ev) {
+    const p = anaBoardPoint(ev);
+    let best = -1;
+    let bestD = MAX_DIST;
+    for (let e = 0; e < TOTAL_EDGES; e++) {
+      const g = edgeGeometry(e);
+      const dx = g.bx - g.ax;
+      const dy = g.by - g.ay;
+      const len2 = dx * dx + dy * dy;
+      let t = ((p.x - g.ax) * dx + (p.y - g.ay) * dy) / len2;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      const qx = g.ax + t * dx;
+      const qy = g.ay + t * dy;
+      const d = Math.hypot(p.x - qx, p.y - qy);
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    return best;
+  }
+
+  function showAnaPreview(edgeId) {
+    if (!anaPreviewEl || anaPreviewEdge === edgeId) return;
+    anaPreviewEdge = edgeId;
+    const g = edgeGeometry(edgeId);
+    anaPreviewEl.setAttribute('x1', g.ax);
+    anaPreviewEl.setAttribute('y1', g.ay);
+    anaPreviewEl.setAttribute('x2', g.bx);
+    anaPreviewEl.setAttribute('y2', g.by);
+    anaPreviewEl.setAttribute('stroke', COLORS[anaShownTurn].main);
+    anaPreviewEl.classList.add('on');
+  }
+
+  function hideAnaPreview() {
+    if (!anaPreviewEl) return;
+    anaPreviewEdge = -1;
+    anaPreviewEl.classList.remove('on');
+  }
+
+  anaBoard.addEventListener('pointerdown', function (ev) {
+    if (mode !== 'analysis') return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    ev.preventDefault();
+    if (!anaShownState) return;
+    const edgeId = nearestAnaEdge(ev);
+    if (edgeId < 0 || anaShownState.edge[edgeId] !== 0) return;
+    hideAnaPreview();
+    playAnalysisMove(edgeId);
+  });
+
+  anaBoard.addEventListener('pointermove', function (ev) {
+    if (mode !== 'analysis' || ev.pointerType !== 'mouse' || !anaShownState) {
+      hideAnaPreview();
+      return;
+    }
+    const edgeId = nearestAnaEdge(ev);
+    if (edgeId >= 0 && anaShownState.edge[edgeId] === 0) showAnaPreview(edgeId);
+    else hideAnaPreview();
+  });
+
+  anaBoard.addEventListener('pointerleave', hideAnaPreview);
+
   board.addEventListener('pointerdown', (ev) => {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
     ev.preventDefault();
     if (gameOver) return;
+    if (botLevel && current !== 1) return;
     const p = toBoardPoint(ev);
     const edge = nearestEdge(p.x, p.y);
     if (!edge || edge.owner !== 0) return;
@@ -725,7 +3424,7 @@
   });
 
   board.addEventListener('pointermove', (ev) => {
-    if (ev.pointerType !== 'mouse' || gameOver) {
+    if (ev.pointerType !== 'mouse' || gameOver || (botLevel && current !== 1)) {
       hidePreview();
       return;
     }
@@ -739,8 +3438,75 @@
 
   restartBtn.addEventListener('click', newGame);
   againBtn.addEventListener('click', newGame);
+  downloadBtn.addEventListener('click', downloadPvpGame);
+  analyzeBtn.addEventListener('click', function () {
+    if (!history.length) return;
+    const raw = history.map(function (m) { return { edgeId: m.edgeId, player: m.player }; });
+    const source = botLevel ? 'You vs ' + botName() : 'Player vs Player';
+    if (loadAnalysis(raw, source)) setMode('analysis');
+  });
 
+  menuBtn.addEventListener('click', function () { setMode('menu'); });
+  menuPvp.addEventListener('click', function () {
+    if (botLevel) {
+      cancelBotTimer();
+      botLevel = '';
+      newGame();
+    }
+    setMode('pvp');
+  });
+  menuAnalysis.addEventListener('click', function () { setMode('analysis'); });
+  for (let i = 0; i < menuBotBtns.length; i++) {
+    menuBotBtns[i].addEventListener('click', function () {
+      startBotGame(this.dataset.bot);
+    });
+  }
+  for (let i = 0; i < menuSizeBtns.length; i++) {
+    menuSizeBtns[i].addEventListener('click', function () {
+      setBoardDots(Number(this.dataset.dots));
+    });
+  }
+  anaSizeBtn.addEventListener('click', function () {
+    setBoardDots(DOTS === 7 ? 6 : 7);
+  });
+
+  anaVarUndoBtn.addEventListener('click', anaUndoVariation);
+  anaMainBtn.addEventListener('click', backToMainLine);
+  anaDownloadBtn.addEventListener('click', downloadAnaGame);
+  anaImportBtn.addEventListener('click', function () { anaFile.click(); });
+  anaFile.addEventListener('change', function () {
+    const f = anaFile.files && anaFile.files[0];
+    anaFile.value = '';
+    handleImportFile(f);
+  });
+  anaFirstBtn.addEventListener('click', function () { selectAnaMove(0); });
+  anaPrevBtn.addEventListener('click', function () { selectAnaMove(anaIndex - 1); });
+  anaNextBtn.addEventListener('click', function () { selectAnaMove(anaIndex + 1); });
+  anaLastBtn.addEventListener('click', function () { selectAnaMove(anaMoves.length); });
+  anaList.addEventListener('click', function (ev) {
+    const row = ev.target.closest ? ev.target.closest('.rev-row') : null;
+    if (!row) return;
+    selectAnaMove(Number(row.dataset.index) + 1);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (mode !== 'analysis') return;
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    if (anaVarNode) {
+      ev.preventDefault();
+      if (ev.key === 'ArrowLeft') anaUndoVariation();
+      else if (anaVarNode.children.length === 1) selectVarNode(anaVarNode.children[0]);
+      return;
+    }
+    if (!anaMoves.length) return;
+    ev.preventDefault();
+    if (ev.key === 'ArrowLeft') selectAnaMove(anaIndex - 1);
+    else selectAnaMove(anaIndex + 1);
+  });
+
+  configureBoardGeometry(6);
   newGame();
+  renderAnalysis();
+  setMode('menu');
 })();
 </script>
 </body>
